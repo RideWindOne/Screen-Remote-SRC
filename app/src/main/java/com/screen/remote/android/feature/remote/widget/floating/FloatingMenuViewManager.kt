@@ -453,6 +453,22 @@ internal class FloatingMenuMenuInteractionBinder(
             }
         }
 
+        menu.findViewById<ImageButton>(R.id.btn_mirror_mode)?.let { button ->
+            fun updateMirrorButtonState() {
+                val isMirror = actions.isMirrorMode()
+                button.contentDescription = RemoteTexts.REMOTE_MIRROR_MODE.get()
+                button.imageTintList =
+                    ColorStateList.valueOf(
+                        if (isMirror) ADAPTED_RESOLUTION_TINT else DEFAULT_MENU_ICON_TINT,
+                    )
+            }
+            updateMirrorButtonState()
+            bindSimpleButton(button, onHideMenu) {
+                actions.toggleMirrorMode()
+                updateMirrorButtonState()
+            }
+        }
+
         menu.findViewById<ImageButton>(R.id.btn_menu)?.let { button ->
             button.setOnClickListener {
                 if (hapticEnabled) {

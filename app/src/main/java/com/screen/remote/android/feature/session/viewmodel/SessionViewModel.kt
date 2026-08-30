@@ -78,11 +78,28 @@ class SessionViewModel(
         }
     }
 
+    fun addLocalDeviceSession(port: Int = 5555) {
+        viewModelScope.launch {
+            sessionRepository.addLocalDeviceSession(port)
+        }
+    }
+
+    fun syncLocalDevicePort(port: Int) {
+        viewModelScope.launch {
+            sessionRepository.updateLocalSessionPort(port)
+        }
+    }
+
+    suspend fun updateLocalDevicePort(port: Int) {
+        sessionRepository.updateLocalSessionPort(port)
+    }
+
     /**
      * 复制会话，生成新名字（原名 + _N）
      * @param sessionData 要复制的会话数据
      */
     fun copySession(sessionData: SessionData) {
+        if (sessionData.isLocalDevice) return
         viewModelScope.launch {
             // 获取所有会话
             val allSessions = sessionRepository.sessionDataFlow.first()

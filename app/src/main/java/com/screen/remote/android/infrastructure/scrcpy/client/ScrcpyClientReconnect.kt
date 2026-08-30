@@ -65,7 +65,7 @@ internal class ScrcpyClientReconnect(
         val attempt = (session.sessionState.value as? SessionState.Reconnecting)?.attempt ?: 1
         synchronized(reconnectLock) {
             if (isReconnecting) {
-                LogManager.w(LogTags.SCRCPY_CLIENT, "Reconnection is in progress, skip this reconnection request")
+                LogManager.d(LogTags.SCRCPY_CLIENT, "Reconnection is already in progress; duplicate request ignored")
                 return
             }
 
@@ -163,7 +163,7 @@ internal class ScrcpyClientReconnect(
         }
 
         // 重连次数只由 SessionRuntimeState 管理；这里仅报告本次结果。
-        if (!isPermanentError(errorMessage)) {
+        if (!isPermanentReconnectError(errorMessage)) {
             LogManager.d(
                 LogTags.SCRCPY_CLIENT,
                 "This reconnection fails, and the session state machine decides whether to continue retrying.",
@@ -190,24 +190,6 @@ internal class ScrcpyClientReconnect(
                 ),
             )
         }
-    }
-
-    /**
-     * 判断是否是永久性错误（不应重试的错误）
-     */
-    private fun isPermanentError(errorMessage: String): Boolean {
-        val permanentErrorKeywords =
-            listOf(
-                "device is not connected",
-                "device connection disconnected",
-                "ADB session disconnected",
-                "unauthorized",
-                "permission denied",
-                "unsupported",
-                "invalid argument",
-            )
-
-        return permanentErrorKeywords.any { errorMessage.contains(it, ignoreCase = true) }
     }
 
     /**
@@ -239,3 +221,22 @@ internal class ScrcpyClientReconnect(
             )
         }
 }
+
+internal fun isPermanentReconnectError(errorMessage: String): Boolean =
+    PERMANENT_RECONNECT_ERROR_MARKERS.any { marker ->
+        errorMessage.contains(marker, ignoreCase = true)
+    }
+
+private val PERMANENT_RECONNECT_ERROR_MARKERS =
+    listOf(
+        "device is not connected",
+        "device connection disconnected",
+        "ADB session disconnected",
+        "USB device not found",
+        "unauthorized",
+        "permission denied",
+        "INJECT_EVENTS permission",
+        "USB debugging (Security Settings)",
+        "unsupported",
+        "invalid argument",
+    )

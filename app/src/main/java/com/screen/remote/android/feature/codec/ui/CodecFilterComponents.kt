@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +22,7 @@ import com.screen.remote.android.core.common.AppDimens
 import com.screen.remote.android.core.designsystem.component.IOSStyledDropdownMenu
 import com.screen.remote.android.core.designsystem.component.IOSStyledDropdownMenuItem
 import com.screen.remote.android.feature.session.ui.component.CompactTextField
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 @Composable
 fun FilterDropdown(
@@ -34,10 +33,9 @@ fun FilterDropdown(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+    MiuixCard(
         modifier = modifier,
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Row(
             modifier =
@@ -87,10 +85,9 @@ fun CodecFilterBar(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Surface(
+        MiuixCard(
             modifier = Modifier.weight(searchWeight),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            cornerRadius = AppDimens.cardCornerRadius,
         ) {
             CompactTextField(
                 value = searchText,

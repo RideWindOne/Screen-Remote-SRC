@@ -36,6 +36,7 @@ fun VideoTextureView(
     onSurfaceTextureDestroyed: () -> Unit,
     modifier: Modifier = Modifier,
     onTouch: ((View, MotionEvent) -> Boolean)? = null,
+    onGenericMotion: ((View, MotionEvent) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
 
@@ -90,6 +91,11 @@ fun VideoTextureView(
         },
         update = { view ->
             view.setAccessibleOnTouchListener(onTouch)
+            view.setOnGenericMotionListener(
+                onGenericMotion?.let { listener ->
+                    View.OnGenericMotionListener { v, event -> listener(v, event) }
+                },
+            )
         },
         modifier = modifier,
     )

@@ -109,11 +109,11 @@ The marker alone is the confirmation. Do not impose commit-count, code-tree, cac
 checks after it is present. The developer only runs ordinary `git push`; this workflow has no
 optional mode parameters.
 
-Before launching Codex, persist the exact remote base SHA and local SHA. If a later push finds the
+Before launching Claude, persist the exact remote base SHA and local SHA. If a later push finds the
 same pair still marked `running`, direct the developer to resume it instead of starting another
-review. A nonzero Codex exit must not discard a complete valid result.
+review. A nonzero Claude exit must not discard a complete valid result.
 
-Run the Codex review as a persistent Wiki-scoped session. Store its exact session ID with the
+Run the Claude review as a persistent Wiki-scoped session with Claude Code (`claude-haiku-5-5`). Store its exact session ID with the
 reviewed SHA pair under the subrepository Git directory while the context is `running`. If the
 terminal is interrupted, keep the partial Wiki changes and resume that exact session with the
 outer-root `make wiki-resume` command. The resume path must reuse prior conversation and tool

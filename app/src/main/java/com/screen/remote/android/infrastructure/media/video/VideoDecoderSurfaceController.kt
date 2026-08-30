@@ -113,9 +113,7 @@ internal class VideoDecoderSurfaceController(
                     LogManager.e(LogTags.VIDEO_DECODER, "Unable to switch Surface: dummy Surface is unavailable")
                 }
             } catch (e: IllegalStateException) {
-                if (e.message?.contains("during start()") == true ||
-                    e.message?.contains("not configured for an output surface") == true
-                ) {
+                if (e.isDeferredSurfaceSwitchFailure()) {
                     VideoDebugLog.d(LogTags.VIDEO_DECODER) { "The decoder has not yet completed Surface configuration and will automatically use the new Surface later" }
                 } else {
                     LogManager.w(LogTags.VIDEO_DECODER, "Failed to switch Surface (abnormal status): ${e.message}")
@@ -148,8 +146,20 @@ internal class VideoDecoderSurfaceController(
                 pendingSurface = null
                 VideoDebugLog.d(LogTags.VIDEO_DECODER) { "Delayed Surface switching applied" }
             }.onFailure { error ->
-                LogManager.w(LogTags.VIDEO_DECODER, "Application delay Surface switching failed: ${error.message}")
+                if (error.isDeferredSurfaceSwitchFailure()) {
+                    VideoDebugLog.d(LogTags.VIDEO_DECODER) {
+                        "Delayed Surface switch is still waiting for codec output configuration"
+                    }
+                } else {
+                    LogManager.w(LogTags.VIDEO_DECODER, "Application delay Surface switching failed: ${error.message}")
+                }
             }
         }
     }
 }
+
+internal fun Throwable.isDeferredSurfaceSwitchFailure(): Boolean =
+    message?.let { detail ->
+        detail.contains("during start()", ignoreCase = true) ||
+            detail.contains("not configured for an output surface", ignoreCase = true)
+    } == true

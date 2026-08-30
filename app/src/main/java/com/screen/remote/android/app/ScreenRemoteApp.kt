@@ -6,6 +6,7 @@ import com.screen.remote.android.core.common.manager.HapticFeedbackManager
 import com.screen.remote.android.core.common.manager.LogManager
 import com.screen.remote.android.core.data.datastore.LocalDecoderCache
 import com.screen.remote.android.core.data.datastore.PreferencesManager
+import com.screen.remote.android.core.data.repository.SessionRepository
 import com.screen.remote.android.core.telemetry.TelemetryJournal
 import com.screen.remote.android.core.telemetry.TelemetryManager
 import com.screen.remote.android.core.telemetry.TelemetryPreferences
@@ -13,11 +14,13 @@ import com.screen.remote.android.infrastructure.adb.AdbRuntimeProvider
 import com.screen.remote.android.infrastructure.adb.connection.AdbConnectionManager
 import com.screen.remote.android.infrastructure.adb.key.core.adb.AdbKeyManager
 import com.screen.remote.android.infrastructure.adb.mdns.MdnsSessionDiscoveryManager
+import com.screen.remote.android.infrastructure.adb.local.LocalAdbManager
 import dadb.android.runtime.ExperimentalDadbAndroidApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalDadbAndroidApi::class)
@@ -62,6 +65,22 @@ class ScreenRemoteApp : Application() {
         // 初始化全局 ADB 连接管理器
         adbConnectionManager = AdbConnectionManager.getInstance(this)
         MdnsSessionDiscoveryManager.initialize(this)
+
+        appScope.launch {
+            try {
+                val preferencesManager = PreferencesManager(this@ScreenRemoteApp)
+                val settings = preferencesManager.settingsFlow.first()
+                if (settings.localAdbAutoConfigure) {
+                    val sessionRepository = SessionRepository(this@ScreenRemoteApp)
+                    LocalAdbManager.getInstance(this@ScreenRemoteApp).autoConfigure(
+                        fixedPort = settings.localAdbFixedPort,
+                        sessionRepository = sessionRepository,
+                    )
+                }
+            } catch (e: Exception) {
+                LogManager.e(LogTags.SETTINGS_VM, "Local ADB startup auto-configure failed: ${e.message}", e)
+            }
+        }
 
         LogManager.i(LogTags.SCREEN_REMOTE_APP, "Start connecting")
     }

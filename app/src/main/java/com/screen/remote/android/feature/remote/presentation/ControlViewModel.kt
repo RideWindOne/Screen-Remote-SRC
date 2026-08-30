@@ -82,6 +82,16 @@ class ControlViewModel(
         pressure: Float = 1.0f,
     ): Result<Boolean> = scrcpyClient.sendTouchEvent(action, pointerId, x, y, screenWidth, screenHeight, pressure)
 
+    fun sendScrollEvent(
+        x: Int,
+        y: Int,
+        screenWidth: Int,
+        screenHeight: Int,
+        hScroll: Float,
+        vScroll: Float,
+        buttons: Int = 0,
+    ): Result<Boolean> = scrcpyClient.sendScrollEvent(x, y, screenWidth, screenHeight, hScroll, vScroll, buttons)
+
     // ============ 屏幕控制 ============
 
     /**

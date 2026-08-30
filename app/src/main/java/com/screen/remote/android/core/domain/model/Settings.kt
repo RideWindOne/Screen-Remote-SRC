@@ -52,4 +52,13 @@ data class AppSettings(
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val customShellCommands: List<CustomShellCommand> = emptyList(),
     val replaceDefaultShellCommands: Boolean = false,
+    val localAdbFixedPort: Int = 5555,
+    val localAdbDevSettingsEnabled: Boolean = false,
+    val localAdbUsbDebugEnabled: Boolean = false,
+    val localAdbWifiDebugEnabled: Boolean = false,
+    val localAdbAutoConfigure: Boolean = false,
+    val localAdbListenWifiState: Boolean = false,
+    val localAdbBootStart: Boolean = false,
+    val localAdbUseRoot: Boolean = false,
+    val localAdbAutoConfirmAuth: Boolean = false,
 )

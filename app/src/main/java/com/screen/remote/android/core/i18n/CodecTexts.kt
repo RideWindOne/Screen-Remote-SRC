@@ -5,10 +5,10 @@ package com.screen.remote.android.core.i18n
  */
 object CodecTexts {
     val CODEC_TEST_BUTTON = TextPair("测试", "Test")
-    val CODEC_TEST_SUCCESS = TextPair("测试成功", "Test Successful")
+    val CODEC_TEST_SUCCESS = TextPair("测试成功", "Test passed")
     val CODEC_TEST_FAILED = TextPair(
         "测试失败：该解码器无法完成编解码回环",
-        "Test failed: this decoder could not complete the codec loopback"
+        "Test failed: codec loopback unsupported"
     )
     val CODEC_TEST_FOUND_COUNT = TextPair("共找到", "Found")
     val CODEC_TEST_AUDIO_CODECS = TextPair("个音频编解码器", "audio codecs")
@@ -27,16 +27,16 @@ object CodecTexts {
     val CODEC_PROTOCOL_MISMATCH =
         TextPair(
             "音视频编解码器组合不兼容，请修改后再保存",
-            "The audio/video codec combination is incompatible. Update it before saving.",
+            "Incompatible codec combo. Adjust before saving.",
         )
     val CODEC_TTS_INIT_SUCCESS =
         TextPair(
             "TTS 初始化成功",
-            "TTS initialized successfully",
+            "TTS initialized",
         )
     val CODEC_TTS_INIT_FAILED =
         TextPair(
             "TTS 初始化失败，可能未安装 TTS 引擎",
-            "TTS initialization failed, TTS engine may not be installed",
+            "TTS init failed. No TTS engine found?",
         )
 }

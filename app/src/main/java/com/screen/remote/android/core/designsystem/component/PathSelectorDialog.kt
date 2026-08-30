@@ -4,11 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,19 +60,14 @@ fun PathSelectorDialog(
         horizontalPadding = 10.dp,
     ) {
         // 整个列表用一个 Card 包裹（参考 SettingsCard 样式）
-        Card(
+        top.yukonga.miuix.kmp.basic.Card(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
                     .padding(horizontal = 10.dp)
                     .padding(top = 8.dp, bottom = 16.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+            cornerRadius = 12.dp,
         ) {
             LazyColumn {
                 // 根目录
@@ -101,10 +91,9 @@ fun PathSelectorDialog(
                 // 树形节点（只在根目录展开时显示）
                 if (expandedPaths.contains("/")) {
                     items(treeNodes.size) { index ->
-                        HorizontalDivider(
+                        top.yukonga.miuix.kmp.basic.HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                         )
 
                         TreeNodeItem(

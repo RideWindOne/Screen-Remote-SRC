@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -38,7 +36,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -159,19 +160,31 @@ fun LogViewerDialog(
             title = { Text(LogTexts.LOG_FILE_TOO_LARGE_TITLE.get()) },
             text = { Text(LogTexts.LOG_FILE_TOO_LARGE_MESSAGE.get()) },
             confirmButton = {
-                TextButton(onClick = actions::clearAndRetry) {
-                    Text(LogTexts.LOG_CLEAR_AND_RETRY.get())
-                }
+                MiuixTextButton(
+                    text = LogTexts.LOG_CLEAR_AND_RETRY.get(),
+                    onClick = actions::clearAndRetry,
+                    colors =
+                        MiuixButtonDefaults.textButtonColors(
+                            color = Color.Transparent,
+                            disabledColor = Color.Transparent,
+                            textColor = AppColors.warning,
+                        ),
+                )
             },
             dismissButton = {
-                TextButton(
+                MiuixTextButton(
+                    text = CommonTexts.BUTTON_CANCEL.get(),
                     onClick = {
                         state.dismissFileTooLargeDialog()
                         onDismiss()
                     },
-                ) {
-                    Text(CommonTexts.BUTTON_CANCEL.get())
-                }
+                    colors =
+                        MiuixButtonDefaults.textButtonColors(
+                            color = Color.Transparent,
+                            disabledColor = Color.Transparent,
+                            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                )
             },
         )
     }
@@ -477,11 +490,9 @@ internal fun LogViewerContent(
         }
     }
 
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+        cornerRadius = 12.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             LogMetadataRow(
@@ -503,13 +514,11 @@ internal fun LogViewerContent(
 
     Spacer(modifier = Modifier.height(12.dp))
 
-    Card(
+    MiuixCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(400.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        cornerRadius = 12.dp,
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

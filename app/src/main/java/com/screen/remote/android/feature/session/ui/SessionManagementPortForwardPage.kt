@@ -17,15 +17,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.screen.remote.android.core.common.IosDesignTokens
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -217,10 +217,11 @@ internal fun SessionManagementPortForwardPage(
             leftButtonText = ManagementTexts.PortForward.CANCEL.get(),
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
+                    MiuixTextButton(
+                        text = ManagementTexts.PortForward.SAVE.get(),
                         enabled = draftConfig != null,
                         onClick = {
-                            val normalizedRules = draftConfig?.rules ?: return@TextButton
+                            val normalizedRules = draftConfig?.rules ?: return@MiuixTextButton
                             rules = normalizedRules
                             draftRules = normalizedRules.map(::EditablePortForwardRule)
                             settingsOpen = false
@@ -230,9 +231,18 @@ internal fun SessionManagementPortForwardPage(
                                 }
                             }
                         },
-                    ) {
-                        Text(ManagementTexts.PortForward.SAVE.get())
-                    }
+                        colors =
+                            MiuixButtonDefaults.textButtonColors(
+                                color = Color.Transparent,
+                                disabledColor = Color.Transparent,
+                                textColor =
+                                    if (draftConfig != null) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = IosDesignTokens.disabledActionAlpha)
+                                    },
+                            ),
+                    )
                     IconButton(
                         onClick = {
                             val usedPorts = draftRules.mapNotNull { it.localPort.toIntOrNull() }.toSet()
@@ -297,10 +307,8 @@ private fun PortForwardRuleEditor(
     rule: EditablePortForwardRule,
     onRemove: () -> Unit,
 ) {
-    Card(
+    SessionManagementCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = PortForwardRuleCardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Row(
             modifier = Modifier
@@ -367,12 +375,7 @@ private fun PortForwardOverviewCard(
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
-    Surface(
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-    ) {
+    SessionManagementCard {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -533,12 +536,7 @@ private fun PortForwardLogCard(
     running: Boolean,
 ) {
     val terminalPalette = sessionManagementTerminalPalette()
-    Surface(
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-    ) {
+    SessionManagementCard {
         Column(
             modifier = Modifier.fillMaxWidth(),
         ) {

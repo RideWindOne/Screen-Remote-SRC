@@ -27,7 +27,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -39,10 +40,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.screen.remote.android.core.common.AppDimens
-import com.screen.remote.android.core.common.IosDesignTokens
+import com.screen.remote.android.core.common.constants.AppDimens
+import com.screen.remote.android.core.common.constants.AppTextSizes
+import com.screen.remote.android.core.common.constants.IosDesignTokens
 
 private val IOSAlertDialogCornerRadius = 22.dp
 private val IOSAlertDialogContentPadding = 18.dp
@@ -71,28 +74,35 @@ fun DialogHeader(
 
         if (centerTitleInWindow) {
             Box(modifier = headerModifier) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.align(Alignment.Center),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                    Text(
+                        title,
+                        style = LocalTextStyle.current.copy(
+                            fontSize = AppTextSizes.title,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
 
                 if (leftButtonText != null) {
-                    TextButton(
+                    MiuixTextButton(
+                        text = leftButtonText,
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.CenterStart),
-                    ) {
-                        Text(
-                            leftButtonText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+                        textStyle = LocalTextStyle.current.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        colors =
+                            MiuixButtonDefaults.textButtonColors(
+                                color = Color.Transparent,
+                                disabledColor = Color.Transparent,
+                                textColor = MaterialTheme.colorScheme.primary,
+                            ),
+                    )
                 } else if (showBackButton) {
                     IconButton(
                         onClick = onDismiss,
@@ -111,22 +121,27 @@ fun DialogHeader(
                         trailingContent()
                     }
                 } else if (rightButtonText != null && onRightButtonClick != null) {
-                    TextButton(
+                    MiuixTextButton(
+                        text = rightButtonText,
                         onClick = onRightButtonClick,
                         enabled = rightButtonEnabled,
                         modifier = Modifier.align(Alignment.CenterEnd),
-                    ) {
-                        Text(
-                            rightButtonText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color =
-                                if (rightButtonEnabled) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = IosDesignTokens.disabledActionAlpha)
-                                },
-                        )
-                    }
+                        textStyle = LocalTextStyle.current.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        colors =
+                            MiuixButtonDefaults.textButtonColors(
+                                color = Color.Transparent,
+                                disabledColor = Color.Transparent,
+                                textColor =
+                                    if (rightButtonEnabled) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = IosDesignTokens.disabledActionAlpha)
+                                    },
+                            ),
+                    )
                 }
             }
         } else {
@@ -136,13 +151,20 @@ fun DialogHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leftButtonText != null) {
-                    TextButton(onClick = onDismiss) {
-                        Text(
-                            leftButtonText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+                    MiuixTextButton(
+                        text = leftButtonText,
+                        onClick = onDismiss,
+                        textStyle = LocalTextStyle.current.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        colors =
+                            MiuixButtonDefaults.textButtonColors(
+                                color = Color.Transparent,
+                                disabledColor = Color.Transparent,
+                                textColor = MaterialTheme.colorScheme.primary,
+                            ),
+                    )
                 } else if (showBackButton) {
                     IconButton(onClick = onDismiss) {
                         Icon(
@@ -157,9 +179,11 @@ fun DialogHeader(
 
                 Text(
                     title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = LocalTextStyle.current.copy(
+                        fontSize = AppTextSizes.title,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -169,21 +193,26 @@ fun DialogHeader(
                 if (trailingContent != null) {
                     trailingContent()
                 } else if (rightButtonText != null && onRightButtonClick != null) {
-                    TextButton(
+                    MiuixTextButton(
+                        text = rightButtonText,
                         onClick = onRightButtonClick,
                         enabled = rightButtonEnabled,
-                    ) {
-                        Text(
-                            rightButtonText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color =
-                                if (rightButtonEnabled) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = IosDesignTokens.disabledActionAlpha)
-                                },
-                        )
-                    }
+                        textStyle = LocalTextStyle.current.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        colors =
+                            MiuixButtonDefaults.textButtonColors(
+                                color = Color.Transparent,
+                                disabledColor = Color.Transparent,
+                                textColor =
+                                    if (rightButtonEnabled) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = IosDesignTokens.disabledActionAlpha)
+                                    },
+                            ),
+                    )
                 } else {
                     Spacer(modifier = Modifier.width(IosDesignTokens.dialogActionSlotWidth))
                 }

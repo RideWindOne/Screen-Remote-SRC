@@ -347,12 +347,7 @@ internal fun SessionManagementFileBrowser(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Surface(
-                shape = SessionManagementCardShape,
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
-            ) {
+            SessionManagementCard {
                 Row(
                     modifier =
                         Modifier
@@ -394,12 +389,8 @@ internal fun SessionManagementFileBrowser(
                 }
             }
 
-            Surface(
+            SessionManagementCard(
                 modifier = Modifier.weight(1f),
-                shape = SessionManagementCardShape,
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     when {

@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,11 +27,19 @@ import com.screen.remote.android.core.data.repository.SessionData
 import com.screen.remote.android.core.domain.model.ConnectionTransport
 import com.screen.remote.android.core.domain.model.ScrcpySession
 import com.screen.remote.android.core.domain.model.SessionColor
+import com.screen.remote.android.core.i18n.AdbTexts
 import com.screen.remote.android.core.i18n.SessionTexts
+import com.screen.remote.android.core.designsystem.miuix.MiuixDangerButton
+import com.screen.remote.android.core.designsystem.miuix.MiuixSecondaryButton
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.screen.remote.android.feature.remote.presentation.ConnectStatus
 import com.screen.remote.android.feature.session.viewmodel.MainViewModel
 import com.screen.remote.android.feature.session.viewmodel.ManagementConnectStatus
+import com.screen.remote.android.infrastructure.adb.local.LocalAdbManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.screen.remote.android.core.designsystem.component.IOSAlertDialog as AlertDialog
 
 @Composable
@@ -63,6 +69,23 @@ fun SessionsScreen(
     val connectionResetSuccess = rememberText(SessionTexts.SESSION_RESET_CONNECTION_SUCCESS)
     val connectionResetFailed = rememberText(SessionTexts.SESSION_RESET_CONNECTION_FAILED)
     val sessionUrlCopied = rememberText(SessionTexts.SESSION_URL_COPIED)
+    val usbDeviceAttachedText = rememberText(AdbTexts.USB_DEVICE_ATTACHED)
+
+    val notifiedUsbDeviceKeys = remember { mutableSetOf<String>() }
+    LaunchedEffect(usbDevices) {
+        val currentKeys = usbDevices.map { "usb_${it.device.deviceId}" }.toSet()
+        notifiedUsbDeviceKeys.retainAll(currentKeys)
+
+        usbDevices.forEach { usbInfo ->
+            val key = "usb_${usbInfo.device.deviceId}"
+            if (key !in notifiedUsbDeviceKeys) {
+                notifiedUsbDeviceKeys.add(key)
+                val name = usbInfo.getDisplayName()
+                val message = if (name.isNotBlank()) "$usbDeviceAttachedText: $name" else usbDeviceAttachedText
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     SessionDeleteDialog(
         sessionToDelete = sessionToDelete,
@@ -73,7 +96,51 @@ fun SessionsScreen(
         onDismiss = { sessionToDelete = null },
     )
 
+    val handleManageSession: (SessionData) -> Unit = { targetSession ->
+        if (targetSession.isLocalDevice) {
+            scope.launch(Dispatchers.IO) {
+                val detected = LocalAdbManager.getInstance(context).detectActiveAdbPort()
+                if (detected != null) {
+                    viewModel.updateLocalDevicePort(detected)
+                }
+                withContext(Dispatchers.Main) {
+                    val latestSession =
+                        if (detected != null) {
+                            targetSession.copy(
+                                connectionCandidates =
+                                    targetSession.connectionCandidates.map {
+                                        it.copy(port = detected)
+                                    },
+                            )
+                        } else {
+                            targetSession
+                        }
+                    onManageSession(latestSession)
+                }
+            }
+        } else {
+            onManageSession(targetSession)
+        }
+    }
+
+    val handleConnectSession: (SessionData) -> Unit = { targetSession ->
+        if (targetSession.isLocalDevice) {
+            scope.launch(Dispatchers.IO) {
+                val detected = LocalAdbManager.getInstance(context).detectActiveAdbPort()
+                if (detected != null) {
+                    viewModel.updateLocalDevicePort(detected)
+                }
+                withContext(Dispatchers.Main) {
+                    viewModel.connectSession(targetSession.id)
+                }
+            }
+        } else {
+            viewModel.connectSession(targetSession.id)
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
+
         if (filteredSessions.isEmpty()) {
             EmptySessionsView()
         } else {
@@ -106,9 +173,15 @@ fun SessionsScreen(
                         displayTransport = badgeState.displayTransport,
                         isConnecting = isConnecting,
                         isResettingConnection = sessionData.id in resettingConnectionSessionIds,
-                        onClick = { viewModel.connectSession(sessionData.id) },
-                        onConnect = { viewModel.connectSession(sessionData.id) },
-                        onManage = { onManageSession(sessionData) },
+                        onClick = {
+                            if (sessionData.isLocalDevice) {
+                                handleManageSession(sessionData)
+                            } else {
+                                viewModel.connectSession(sessionData.id)
+                            }
+                        },
+                        onConnect = { handleConnectSession(sessionData) },
+                        onManage = { handleManageSession(sessionData) },
                         onEdit = { viewModel.showEditSessionDialog(sessionData.id) },
                         onCopy = { data -> viewModel.copySession(data) },
                         onCopyUrl = { data ->
@@ -171,22 +244,24 @@ private fun SessionDeleteDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text(txtConfirmDelete) },
+        containerColor = MiuixTheme.colorScheme.surface,
+        title = { MiuixText(txtConfirmDelete) },
         text = {
-            Text(
+            MiuixText(
                 SessionTexts.SESSION_CONFIRM_DELETE_MESSAGE.format(sessionToDelete.name),
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirmDelete(sessionToDelete) }) {
-                Text(txtDelete)
-            }
+            MiuixDangerButton(
+                text = txtDelete,
+                onClick = { onConfirmDelete(sessionToDelete) },
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(txtCancel)
-            }
+            MiuixSecondaryButton(
+                text = txtCancel,
+                onClick = onDismiss,
+            )
         },
     )
 }
@@ -202,4 +277,6 @@ private fun sessionCardModel(
         isConnected = isConnected,
         hasWifi = sessionData.toConnectionCandidates().any { it.transport != ConnectionTransport.USB },
         hasWarning = false,
+        isLocalDevice = sessionData.isLocalDevice,
     )
+

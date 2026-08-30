@@ -19,17 +19,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.screen.remote.android.core.common.AppColors
+import com.screen.remote.android.core.designsystem.miuix.MiuixDangerButton
+import com.screen.remote.android.core.designsystem.miuix.MiuixSecondaryButton
+import com.screen.remote.android.core.designsystem.component.IOSAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -316,9 +320,9 @@ private fun PairingMethodCard(
     selectedMethod: PairingMethod,
     onMethodSelected: (PairingMethod) -> Unit,
 ) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         CompactSegmentedChoiceRow(
             text = AdbTexts.PAIRING_METHOD_LABEL.get(),
@@ -346,9 +350,9 @@ private fun QrPairingCard(
             }
         }
 
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -412,12 +416,17 @@ private fun QrPairingCard(
 
             AppDivider()
 
-            TextButton(
+            MiuixTextButton(
+                text = AdbTexts.QR_CODE_REGENERATE.get(),
                 onClick = onRegenerate,
                 enabled = state != QrPairingCardState.PAIRING,
-            ) {
-                Text(AdbTexts.QR_CODE_REGENERATE.get())
-            }
+                colors =
+                    MiuixButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        textColor = MaterialTheme.colorScheme.primary,
+                    ),
+            )
         }
     }
 }
@@ -452,9 +461,9 @@ internal fun PairingDiscoveryCard(
     services: List<MdnsDiscoveredConnectService>,
     onSelectService: (MdnsDiscoveredConnectService) -> Unit,
 ) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             when {
@@ -598,9 +607,9 @@ private fun performPairing(
 
 @Composable
 internal fun PairingInstructionCard(content: String = AdbTexts.PAIRING_INSTRUCTION_CONTENT.get()) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Text(
             text = content,
@@ -618,9 +627,9 @@ internal fun PairingHistoryCard(
     onDeleteHistory: (hostPort: String) -> Unit,
     onSelectHistory: (hostPort: String) -> Unit,
 ) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             history.forEachIndexed { index, item ->
@@ -699,9 +708,9 @@ internal fun PairingInputCard(
     onPairingCodeChange: (String) -> Unit,
     errorMessage: String,
 ) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             LabeledTextField(
@@ -868,14 +877,14 @@ private fun ClearHistoryConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    IOSAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MiuixTheme.colorScheme.surface,
         icon = {
             Icon(
                 imageVector = Icons.Default.Delete,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = AppColors.warning,
             )
         },
         title = {
@@ -891,17 +900,16 @@ private fun ClearHistoryConfirmDialog(
             )
         },
         confirmButton = {
-            TextButton(
+            MiuixDangerButton(
+                text = AdbTexts.PAIRING_HISTORY_CLEAR_BUTTON.get(),
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(AdbTexts.PAIRING_HISTORY_CLEAR_BUTTON.get())
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(CommonTexts.BUTTON_CANCEL.get())
-            }
+            MiuixSecondaryButton(
+                text = CommonTexts.BUTTON_CANCEL.get(),
+                onClick = onDismiss,
+            )
         },
     )
 }

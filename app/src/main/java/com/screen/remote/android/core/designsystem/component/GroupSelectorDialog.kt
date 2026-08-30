@@ -2,8 +2,10 @@ package com.screen.remote.android.core.designsystem.component
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.remember
 import com.screen.remote.android.core.designsystem.component.tree.TreeActions
 import com.screen.remote.android.core.domain.model.DeviceGroup
@@ -53,13 +55,14 @@ private fun GroupSelectorDialogActions(
     state: GroupSelectorDialogState,
     onGroupsSelected: (List<String>) -> Unit,
 ) {
-    TextButton(
+    MiuixTextButton(
+        text = CommonTexts.BUTTON_SAVE.get(),
         onClick = { onGroupsSelected(state.tempSelectedIds) },
-    ) {
-        Text(
-            text = CommonTexts.BUTTON_SAVE.get(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+        colors =
+            MiuixButtonDefaults.textButtonColors(
+                color = Color.Transparent,
+                disabledColor = Color.Transparent,
+                textColor = MaterialTheme.colorScheme.primary,
+            ),
+    )
 }

@@ -2,6 +2,10 @@ package com.screen.remote.android.feature.remote.widget.video
 
 import android.view.SurfaceHolder
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.screen.remote.android.core.common.LogTags
@@ -32,14 +36,17 @@ fun VideoSurfaceView(
     onSurfaceDestroyed: (SurfaceHolder) -> Unit,
     modifier: Modifier = Modifier,
     onTouch: ((android.view.View, android.view.MotionEvent) -> Boolean)? = null,
+    onGenericMotion: ((android.view.View, android.view.MotionEvent) -> Boolean)? = null,
 ) {
+    var lastSurfaceValid by remember { mutableStateOf(false) }
+
     AndroidView(
         factory = { ctx ->
             AccessibleVideoSurfaceView(ctx).apply {
                 holder.addCallback(
                     object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {
-                            // LogManager.d(LogTags.REMOTE_DISPLAY, "${RemoteTexts.REMOTE_SURFACE_READY.english} (created)",)
+                            lastSurfaceValid = true
                             onSurfaceCreated(holder)
                         }
 
@@ -50,6 +57,7 @@ fun VideoSurfaceView(
                             height: Int,
                         ) {
                             if (width > 0 && height > 0) {
+                                lastSurfaceValid = true
                                 LogManager.d(
                                     LogTags.REMOTE_DISPLAY,
                                     "${RemoteTexts.REMOTE_SURFACE_READY.english}: ${width}x$height",
@@ -59,6 +67,7 @@ fun VideoSurfaceView(
                         }
 
                         override fun surfaceDestroyed(holder: SurfaceHolder) {
+                            lastSurfaceValid = false
                             LogManager.d(
                                 LogTags.REMOTE_DISPLAY,
                                 RemoteTexts.REMOTE_SURFACE_DESTROYED.english,
@@ -70,13 +79,21 @@ fun VideoSurfaceView(
             }
         },
         update = { view ->
-            // 更新触摸监听器
+            // 更新触摸与手势监听器
             view.setAccessibleOnTouchListener(onTouch)
+            view.setOnGenericMotionListener(
+                onGenericMotion?.let { listener ->
+                    android.view.View.OnGenericMotionListener { v, event -> listener(v, event) }
+                },
+            )
 
             // 每次重组时立即检查并更新 Surface
             val holder = view.holder
             val surface = holder.surface
-            if (surface != null && surface.isValid) {
+            val isSurfaceValid = surface != null && surface.isValid
+
+            if (isSurfaceValid && !lastSurfaceValid) {
+                lastSurfaceValid = true
                 LogManager.d(
                     LogTags.REMOTE_DISPLAY,
                     "update: ${RemoteTexts.REMOTE_SURFACE_RESTORED.english}",
@@ -84,7 +101,8 @@ fun VideoSurfaceView(
                 // 立即通知外部 Surface 已恢复
                 val rect = holder.surfaceFrame
                 onSurfaceChanged(holder, rect.width(), rect.height())
-            } else {
+            } else if (!isSurfaceValid && lastSurfaceValid) {
+                lastSurfaceValid = false
                 LogManager.w(
                     LogTags.REMOTE_DISPLAY,
                     "update: ${RemoteTexts.REMOTE_SURFACE_UNAVAILABLE.english}",

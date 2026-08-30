@@ -11,6 +11,7 @@ data class ScrcpySession(
     val isConnected: Boolean = false,
     val hasWifi: Boolean = false,
     val hasWarning: Boolean = false,
+    val isLocalDevice: Boolean = false,
 )
 
 /**

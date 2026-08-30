@@ -25,12 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +46,10 @@ import com.screen.remote.android.core.common.IosDesignTokens
 import com.screen.remote.android.core.domain.model.DeviceGroup
 import com.screen.remote.android.core.i18n.CommonTexts
 import com.screen.remote.android.core.i18n.SessionTexts
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 添加/编辑分组对话框
@@ -126,7 +125,7 @@ fun AddGroupDialog(
                     },
                 onClick = { showPathSelector = true },
                 leadingIcon = if (parentPath == "/") Icons.Default.Home else null,
-                leadingIconTint = MaterialTheme.colorScheme.primary,
+                leadingIconTint = MiuixTheme.colorScheme.primary,
             )
         }
 
@@ -146,8 +145,8 @@ fun AddGroupDialog(
                 ) {
                     Text(
                         text = fullPath,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (isDuplicate) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        style = MiuixTheme.textStyles.headline1,
+                        color = if (isDuplicate) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
                     )
                 }
             }
@@ -177,9 +176,7 @@ private fun AddGroupSettingsCard(
         SectionTitle(title)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(AppDimens.cardCornerRadius),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+            cornerRadius = AppDimens.cardCornerRadius,
         ) {
             Column(modifier = Modifier.fillMaxWidth(), content = content)
         }
@@ -191,7 +188,6 @@ private fun AddGroupSettingsDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = IosDesignTokens.dividerAlpha),
     )
 }
 
@@ -212,7 +208,7 @@ private fun AddGroupInputRow(
                 TextStyle(
                     fontSize = 15.sp,
                     lineHeight = 15.sp,
-                    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    color = if (isError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onBackground,
                     textAlign = TextAlign.End,
                 ),
             singleLine = true,
@@ -238,9 +234,9 @@ private fun AddGroupInputRow(
                                     lineHeight = 15.sp,
                                     color =
                                         if (isError) {
-                                            MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+                                            MiuixTheme.colorScheme.error.copy(alpha = 0.6f)
                                         } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                            MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f)
                                         },
                                     textAlign = TextAlign.End,
                                 ),
@@ -278,7 +274,7 @@ private fun AddGroupClickableRow(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = leadingIconTint ?: MaterialTheme.colorScheme.primary,
+                    tint = leadingIconTint ?: MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(IosDesignTokens.externalIconSize),
                 )
                 Spacer(modifier = Modifier.width(IosDesignTokens.compactInlineSpacing))
@@ -286,8 +282,8 @@ private fun AddGroupClickableRow(
             Text(
                 text = trailingText,
                 modifier = Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -296,7 +292,7 @@ private fun AddGroupClickableRow(
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.outlineVariant,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -320,7 +316,7 @@ private fun AddGroupLabeledRow(
         Text(
             text = label,
             modifier = Modifier.widthIn(max = IosDesignTokens.dialogLabelMaxWidth),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MiuixTheme.textStyles.headline1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

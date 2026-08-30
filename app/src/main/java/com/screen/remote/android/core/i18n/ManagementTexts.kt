@@ -15,7 +15,7 @@ object ManagementTexts {
         val MANAGEMENT = TextPair("管理功能", "Management")
         val SETTINGS = TextPair("设置", "Settings")
         val PUSH_LOCAL_COPY_BACK = TextPair("确认回写设备？", "Push local copy back?")
-        val WILL_OVERWRITE_DEVICE = TextPair("会用本机副本直接覆盖设备上的 %s", "This will overwrite %s on the device.")
+        val WILL_OVERWRITE_DEVICE = TextPair("会用本机副本直接覆盖设备上的 %s", "Will overwrite %s on the device.")
         val DEVICE_INFO = TextPair("设备信息", "Device info")
         val COMPLETED = TextPair("%s 已完成。", "%s completed.")
         val FAILED = TextPair("%s 失败", "%s failed")
@@ -28,7 +28,7 @@ object ManagementTexts {
         val EXAMPLE_5555 = TextPair("例如 5555", "Example: 5555")
         val SCREENSHOT = TextPair("屏幕截图", "Screenshot")
         val CAPTURING_SCREENSHOT_FROM_DEVICE =
-            TextPair("正在从目标设备获取截图并写入本机缓存目录。", "Capturing a screenshot from the device.")
+            TextPair("正在从目标设备获取截图并写入本机缓存目录。", "Capturing screenshot from device...")
         val SCREENSHOT_FAILED = TextPair("截图失败", "Screenshot failed")
         val CHANGE_DPI = TextPair("修改 DPI", "Change DPI")
         val DPI_VALUE = TextPair("DPI 数值", "DPI value")
@@ -41,14 +41,14 @@ object ManagementTexts {
         val RUNNING_ACTIVATION = TextPair("正在执行 %s 激活命令。", "Running activation for %s.")
         val ACTIVATION_COMMAND_SENT = TextPair("%s 激活命令已发送。", "Activation command sent for %s.")
         val ACTIVATION_UNAVAILABLE =
-            TextPair("%s 当前未安装或暂不支持激活。", "%s isn't installed or can't be activated here.")
+            TextPair("%s 当前未安装或暂不支持激活。", "%s not installed or unsupported.")
         val SCREEN_STANDBY = TextPair("熄屏待机", "Screen standby")
         val RUNNING_STANDBY_ACTION = TextPair("正在执行%s。", "Running %s.")
         val APPLYING_DPI = TextPair("正在应用 DPI %s。", "Applying DPI %s.")
         val DPI_CHANGED = TextPair("DPI 已修改为 %s。", "DPI changed to %s.")
         val PORT_MUST_BE_NUMBER_BETWEEN_1024_65535 =
-            TextPair("端口号无效，必须是 1024-65535 之间的数字。", "Port must be a number between 1024 and 65535.")
-        val NO_ADB_CONNECTION_AVAILABLE = TextPair("当前没有可用的 ADB 连接。", "No ADB connection is available.")
+            TextPair("端口号无效，必须是 1024-65535 之间的数字。", "Port must be 1024–65535.")
+        val NO_ADB_CONNECTION_AVAILABLE = TextPair("当前没有可用的 ADB 连接。", "No active ADB connection.")
         val CHANGE_RESOLUTION = TextPair("修改分辨率", "Change resolution")
         val APPLYING_X = TextPair("正在应用 %sx%s。", "Applying %sx%s.")
         val RESOLUTION_CHANGED_X = TextPair("分辨率已修改为 %sx%s。", "Resolution changed to %sx%s.")
@@ -77,7 +77,7 @@ object ManagementTexts {
         val PORT_COMMAND_SENT =
             TextPair(
                 "端口设置命令已发送到 %s。ADB 服务会重启，当前连接可能短暂断开，请稍后重新连接或刷新设备信息。",
-                "Port command sent for %s. ADB will restart, so the current connection may briefly disconnect. Reconnect or refresh device info later.",
+                "Port command sent for %s. ADB will restart and disconnect briefly. Reconnect shortly.",
             )
         val UNKNOWN_DEVICE = TextPair("未知设备", "Unknown device")
         val DEVICE = TextPair("设备", "Device")
@@ -92,18 +92,18 @@ object ManagementTexts {
         val OFF = TextPair("未开启", "Off")
         val FIXED_WIRELESS_DEBUGGING_PORT = TextPair("固定无线调试端口", "Fixed wireless debugging port")
         val SET_ADB_TCP_PORT_DEVICE_WILL_RESTART_ADB =
-            TextPair("设置 ADB TCP 端口号，设备将重启 ADB 服务", "Set the ADB TCP port. The device will restart ADB.")
+            TextPair("设置 ADB TCP 端口号，设备将重启 ADB 服务", "Set ADB port; daemon will restart")
         val SCREENSHOT = TextPair("屏幕截图", "Screenshot")
         val SAVE_SCREENSHOT_LOCAL_CACHE_THEN_PREVIEW_SAVE_IT = TextPair(
             "截图到控制端本机缓存，可打开预览或保存到相册",
-            "Save a screenshot to local cache, then preview or save it."
+            "Capture to cache; preview or save to gallery"
         )
         val ADVANCED_REBOOT = TextPair("高级重启", "Advanced reboot")
         val RESTART_POWER_OFF_RECOVERY_FASTBOOT =
             TextPair("正常重启、关机、Recovery、FastBoot", "Restart, power off, Recovery, or Fastboot")
         val ACTIVATE_APP = TextPair("激活应用", "Activate app")
         val LOAD_LIST_SUPPORTED_ACTIVATION_APPS =
-            TextPair("点击后加载可激活应用列表", "Load the list of supported activation apps")
+            TextPair("点击后加载可激活应用列表", "Tap to load activatable apps")
         val CHANGE_DPI = TextPair("修改DPI", "Change DPI")
         val CURRENT_TAP_ENTER_NEW_VALUE = TextPair("当前 %s，点击输入新数值", "Current %s. Tap to enter a new value")
         val ENTER_NEW_SCREEN_DENSITY = TextPair("输入新的屏幕密度", "Enter a new screen density")
@@ -111,9 +111,9 @@ object ManagementTexts {
         val ADJUST_SCREEN_RESOLUTION = TextPair("调整屏幕分辨率大小", "Adjust the screen resolution")
         val ANIMATION_SCALE = TextPair("动画调整", "Animation scale")
         val SET_WINDOW_TRANSITION_DURATION_SCALES_TOGETHER =
-            TextPair("统一设置窗口、过渡和时长动画倍率", "Set window, transition, and duration scales together")
+            TextPair("统一设置窗口、过渡和时长动画倍率", "Set window, transition, and duration scales")
         val SCREEN_STANDBY = TextPair("熄屏待机", "Screen standby")
-        val PROVIDE_SLEEP_WAKE_ACTIONS = TextPair("提供息屏、亮屏两个操作", "Provide sleep and wake actions")
+        val PROVIDE_SLEEP_WAKE_ACTIONS = TextPair("提供息屏、亮屏两个操作", "Sleep or wake the screen")
     }
 
     object Dialogs {
@@ -125,7 +125,7 @@ object ManagementTexts {
         val LEAVE_MANAGEMENT_PAGE = TextPair("确认退出管理页？", "Leave management page?")
         val LEAVE = TextPair("退出", "Leave")
         val WILL_LEAVE_CURRENT_DEVICE_MANAGEMENT_PAGE =
-            TextPair("返回键会离开当前设备管理页面。", "This will leave the current device management page.")
+            TextPair("返回键会离开当前设备管理页面。", "Leave device management?")
         val ADVANCED_REBOOT = TextPair("高级重启", "Advanced reboot")
         val CHANGE_RESOLUTION = TextPair("修改分辨率", "Change resolution")
         val APPLY = TextPair("应用", "Apply")
@@ -157,10 +157,10 @@ object ManagementTexts {
         val SORT_BY_SIZE = TextPair("按大小排序", "Sort by size")
         val NO_CONNECTION_FOR_APP_LIST = TextPair(
             "当前没有可用的 ADB 连接，无法读取应用列表。",
-            "No ADB connection is available, so the app list can't be loaded."
+            "No ADB connection. Cannot load app list."
         )
-        val APP_LIST_LOAD_FAILED = TextPair("读取应用列表失败。", "Couldn't load the app list.")
-        val APP_DETAILS_LOAD_FAILED = TextPair("应用详情读取失败。", "Couldn't load app details.")
+        val APP_LIST_LOAD_FAILED = TextPair("读取应用列表失败。", "Failed to load app list.")
+        val APP_DETAILS_LOAD_FAILED = TextPair("应用详情读取失败。", "Failed to load app details.")
         val ANDROID_SYSTEM = TextPair("Android 系统", "Android System")
         val SETTINGS_APP = TextPair("设置", "Settings")
         val SYSTEM_UI = TextPair("系统 UI", "System UI")
@@ -178,7 +178,7 @@ object ManagementTexts {
         val VIDEO = TextPair("视频", "Video")
         val PREPARING_APK = TextPair("正在准备安装包", "Preparing APK")
         val NO_ADB_CONNECTION_AVAILABLE = TextPair("当前没有可用的 ADB 连接。", "No ADB connection is available.")
-        val INSTALL_SUCCEEDED = TextPair("应用安装成功。", "App installed successfully.")
+        val INSTALL_SUCCEEDED = TextPair("应用安装成功。", "App installed.")
         val INSTALL_FAILED = TextPair("安装失败", "Install failed")
         val ACTION_FAILED = TextPair("操作失败", "Action failed")
         val EXPORTING_APK = TextPair("正在导出 %s 安装包", "Exporting APK for %s")
@@ -186,10 +186,10 @@ object ManagementTexts {
         val SEARCH_APPS_PACKAGES = TextPair("搜索应用或包名", "Search apps or packages")
         val COULDN_T_LOAD_APPS = TextPair("应用列表读取失败", "Couldn't load apps")
         val NO_RESULTS = TextPair("没有匹配结果", "No results")
-        val TRY_DIFFERENT_KEYWORD_FILTER = TextPair("试试别的关键词或筛选。", "Try a different keyword or filter.")
-        val LOADING_LOCAL_APPS = TextPair("正在读取本机已安装应用...", "Loading installed apps on this device...")
+        val TRY_DIFFERENT_KEYWORD_FILTER = TextPair("试试别的关键词或筛选。", "Try another keyword or filter.")
+        val LOADING_LOCAL_APPS = TextPair("正在读取本机已安装应用...", "Loading local apps...")
         val LOCAL_APPS_LOAD_FAILED = TextPair("读取本机已安装应用失败。", "Couldn't load installed apps on this device.")
-        val NO_LOCAL_APPS = TextPair("没有找到可安装的本机应用。", "No installable local apps were found.")
+        val NO_LOCAL_APPS = TextPair("没有找到可安装的本机应用。", "No installable local apps found.")
         val SEARCH_LOCAL_APPS = TextPair("搜索本机应用或包名", "Search local apps or packages")
         val INSTALLING_LOCAL_APP = TextPair("正在安装 %s", "Installing %s")
         val LOCAL_APP_INSTALLED = TextPair("%s 安装成功。", "%s installed successfully.")
@@ -234,12 +234,12 @@ object ManagementTexts {
         val UNINSTALL = TextPair("卸载", "Uninstall")
         val CLEAR_DATA = TextPair("清除数据", "Clear data")
         val CONFIRM_CLEAR_DATA =
-            TextPair("确认清除 %s 的全部应用数据？此操作不可撤销。", "Clear all app data for %s? This can't be undone.")
+            TextPair("确认清除 %s 的全部应用数据？此操作不可撤销。", "Clear all data for %s? Cannot be undone.")
         val EXPORT_APK = TextPair("下载安装包", "Export APK")
         val REFRESH_APPS = TextPair("刷新应用列表", "Refresh apps")
         val PACKAGE_NAMES_ONLY = TextPair("只加载包名", "Package names only")
         val SYSTEM_APP_UNINSTALL_CAREFULLY =
-            TextPair("该应用为系统应用，请谨慎卸载", "This is a system app. Uninstall carefully.")
+            TextPair("该应用为系统应用，请谨慎卸载", "System app — uninstall with caution.")
         val CONFIRM_UNINSTALL_PACKAGE = TextPair("确认卸载 %s", "Uninstall %s")
         val KEEP_DATA = TextPair("保留", "Keep data")
         val REMOVE_DATA = TextPair("不保留", "Remove data")
@@ -273,21 +273,21 @@ object ManagementTexts {
         val NO_ADB_CONNECTION_AVAILABLE = TextPair("当前没有可用的 ADB 连接。", "No ADB connection is available.")
         val COPY_COMPLETE = TextPair("复制已完成。", "Copy complete.")
         val MOVE_COMPLETE = TextPair("移动已完成。", "Move complete.")
-        val THERE_NO_FILES_MOVE = TextPair("没有可移动的文件。", "There are no files to move.")
-        val THERE_NO_FILES_COPY = TextPair("没有可复制的文件。", "There are no files to copy.")
+        val THERE_NO_FILES_MOVE = TextPair("没有可移动的文件。", "No files to move.")
+        val THERE_NO_FILES_COPY = TextPair("没有可复制的文件。", "No files to copy.")
         val FOLDER_CAN_T_BE_MOVED_INTO_ITSELF =
-            TextPair("不能将文件夹移动到其内部。", "A folder can't be moved into itself.")
+            TextPair("不能将文件夹移动到其内部。", "Cannot move folder into itself.")
         val FOLDER_CAN_T_BE_COPIED_INTO_ITSELF =
-            TextPair("不能将文件夹复制到其内部。", "A folder can't be copied into itself.")
+            TextPair("不能将文件夹复制到其内部。", "Cannot copy folder into itself.")
         val DESTINATION_ALREADY_EXISTS = TextPair("目标已存在：%s", "Destination already exists: %s")
-        val THERE_NO_FILES_DOWNLOAD = TextPair("没有可下载的文件。", "There are no files to download.")
-        val COULDN_T_OPEN_DESTINATION_FILE = TextPair("无法打开保存文件。", "Couldn't open the destination file.")
+        val THERE_NO_FILES_DOWNLOAD = TextPair("没有可下载的文件。", "No files to download.")
+        val COULDN_T_OPEN_DESTINATION_FILE = TextPair("无法打开保存文件。", "Failed to open destination file.")
         val SAVED_ITEM_S = TextPair("已保存 %s 项。", "Saved %s item(s).")
-        val NO_FILES_WERE_SELECTED_UPLOAD = TextPair("没有选择要上传的文件。", "No files were selected for upload.")
+        val NO_FILES_WERE_SELECTED_UPLOAD = TextPair("没有选择要上传的文件。", "No files selected for upload.")
         val COULDN_T_DETERMINE_UPLOAD_FILE_NAME =
             TextPair("无法识别上传文件名。", "Couldn't determine the upload file name.")
         val SELECTED_FILES_CONTAIN_DUPLICATE_NAMES =
-            TextPair("选择的文件中存在同名文件。", "The selected files contain duplicate names.")
+            TextPair("选择的文件中存在同名文件。", "Selected files have duplicate names.")
         val COULDN_T_READ_FILE = TextPair("无法读取文件：%s", "Couldn't read file: %s")
         val UPLOADED_FILE_S = TextPair("已上传 %s 个文件。", "Uploaded %s file(s).")
         val SCREENSHOT_FILE_EMPTY = TextPair("截图文件为空。", "The screenshot file is empty.")
@@ -297,11 +297,11 @@ object ManagementTexts {
         val SCREENSHOT_SAVED_GALLERY = TextPair("截图已保存到相册。", "Screenshot saved to gallery.")
         val FILE_DOESN_T_LOOK_LIKE_TEXT_USE_PREVIEW = TextPair(
             "当前文件不像文本文件，请改用专门预览或外部打开。",
-            "This file doesn't look like text. Use preview or open externally instead."
+            "Non-text file. Use preview or open externally."
         )
         val KEEP_EDITING_RESPONSIVE_BUILT_IN_EDITOR_SUPPORTS_TEXT = TextPair(
             "为保证编辑流畅，内置编辑器仅支持 128 KB 以内文本文件。",
-            "To keep editing responsive, the built-in editor supports text files up to 128 KB."
+            "Built-in editor supports text up to 128 KB."
         )
         val FILE_SAVED_PUSHED_BACK_DEVICE =
             TextPair("文件已保存并回写到设备。", "File saved and pushed back to the device.")
@@ -309,19 +309,19 @@ object ManagementTexts {
         val OPENED_LOCAL_TEMP_FILE_EXTERNAL_APP =
             TextPair("已调用外部程序打开本机临时文件。", "Opened the local temp file with an external app.")
         val NO_LOCAL_COPY_AVAILABLE_PUSH_BACK =
-            TextPair("当前没有可回写的本机副本，请先打开或预览该文件。", "No local copy is available to push back yet.")
+            TextPair("当前没有可回写的本机副本，请先打开或预览该文件。", "No local copy to push. Open or preview first.")
         val LOCAL_COPY_PUSHED_BACK_DEVICE = TextPair("本机副本已回写到设备。", "Local copy pushed back to the device.")
         val COULDN_T_READ_BINARY_PREVIEW = TextPair("无法读取二进制预览。", "Couldn't read the binary preview.")
         val EMPTY_FILE = TextPair("空文件", "Empty file")
         val NO_ADB_CONNECTION_AVAILABLE_SO_FILE_DETAILS_CAN = TextPair(
             "当前没有可用的 ADB 连接，无法读取文件详情。",
-            "No ADB connection is available, so file details can't be loaded."
+            "No ADB connection. Cannot load file details."
         )
         val COULDN_T_PARSE_FILE_DETAILS = TextPair("无法解析文件详情", "Couldn't parse file details")
         val COULDN_T_LOAD_FILE_DETAILS = TextPair("读取文件详情失败。", "Couldn't load file details.")
         val NO_ADB_CONNECTION_AVAILABLE_SO_FOLDER_CAN_T = TextPair(
             "当前没有可用的 ADB 连接，无法读取目录。",
-            "No ADB connection is available, so the folder can't be loaded."
+            "No ADB connection. Cannot load directory."
         )
         val COULDN_T_LOAD_FOLDER = TextPair("目录读取失败。", "Couldn't load folder.")
         val COULDN_T_FIND_APK_PATH = TextPair("未找到安装包路径", "Couldn't find the APK path")
@@ -389,7 +389,7 @@ object ManagementTexts {
         val PASTE = TextPair("粘贴", "Paste")
         val DELETE_ITEM_S = TextPair("确认删除 %s 项？", "Delete %s item(s)?")
         val CAN_T_BE_UNDONE_PLEASE_CONFIRM =
-            TextPair("删除后不可恢复，请确认继续。", "This can't be undone. Please confirm.")
+            TextPair("删除后不可恢复，请确认继续。", "Cannot be undone. Confirm to proceed.")
         val PATH = TextPair("所在路径", "Path")
         val TYPE = TextPair("类型", "Type")
         val PERMISSIONS = TextPair("权限", "Permissions")
@@ -434,9 +434,9 @@ object ManagementTexts {
         val CPU_CORES = TextPair("%d 核", "%d cores")
         val NO_CONNECTION_FOR_OVERVIEW = TextPair(
             "当前没有可用的 ADB 连接，无法读取首页参数。",
-            "No ADB connection is available, so overview data can't be loaded."
+            "No ADB connection. Cannot load overview."
         )
-        val OVERVIEW_LOAD_FAILED = TextPair("读取设备首页参数失败。", "Couldn't load device overview data.")
+        val OVERVIEW_LOAD_FAILED = TextPair("读取设备首页参数失败。", "Failed to load device overview.")
         val COULDN_T_LOAD_DEVICE_INFO = TextPair("设备信息读取失败", "Couldn't load device info")
         val SYSTEM_HARDWARE = TextPair("系统与硬件", "System and hardware")
         val BRAND_MODEL = TextPair("品牌型号", "Brand and model")
@@ -489,7 +489,7 @@ object ManagementTexts {
         val UNSUPPORTED_INTERACTIVE_COMMAND =
             TextPair(
                 "# 已阻止 %s：当前 Shell 不支持交互式全屏程序，请使用 cat、sed、tail 等非交互命令。\n",
-                "# Blocked %s: this shell does not support interactive full-screen programs. Use a non-interactive command such as cat, sed, or tail.\n",
+                "# Blocked %s: interactive full-screen programs unsupported. Use non-interactive commands (cat, sed, tail).\n",
             )
         val PREVIOUS_COMMAND = TextPair("上一条命令", "Previous command")
         val NEXT_COMMAND = TextPair("下一条命令", "Next command")
@@ -544,7 +544,7 @@ object ManagementTexts {
         val COULDN_T_LOAD_PROCESSES = TextPair("进程列表读取失败", "Couldn't load processes")
         val COULDN_T_LOAD_PROCESS_LIST = TextPair("进程列表读取失败。", "Couldn't load the process list.")
         val NO_RESULTS = TextPair("没有匹配结果", "No results")
-        val THERE_NO_APP_PROCESSES_SHOW = TextPair("当前没有可展示的应用进程。", "There are no app processes to show.")
+        val THERE_NO_APP_PROCESSES_SHOW = TextPair("当前没有可展示的应用进程。", "No app processes to display.")
         val TRY_DIFFERENT_KEYWORD = TextPair("试试别的关键词。", "Try a different keyword.")
         val PROCESSES = TextPair("进程管理", "Processes")
         val MEMORY = TextPair("设备内存", "Memory")
@@ -559,7 +559,7 @@ object ManagementTexts {
         val STOP_PROCESS = TextPair("结束进程", "Stop process")
         val NO_ADB_CONNECTION_AVAILABLE_SO_PROCESS_LIST_CAN = TextPair(
             "当前没有可用的 ADB 连接，无法读取进程列表。",
-            "No ADB connection is available, so the process list can't be loaded."
+            "No ADB connection. Cannot load process list."
         )
         val NO_RUNNING_APP_PROCESSES_WERE_FOUND =
             TextPair("未读取到正在运行的应用进程。", "No running app processes were found.")
@@ -569,12 +569,12 @@ object ManagementTexts {
         val INVALID_RULES =
             TextPair(
                 "请填写有效的目标地址和 1–65535 端口；本地端口不能重复。",
-                "Enter a valid target and ports from 1–65535; local ports must be unique.",
+                "Invalid target or port (1–65535); local ports must be unique.",
             )
         val COULDN_T_READ_RELAY_STATUS = TextPair("读取转发状态失败。", "Couldn't read relay status.")
         val COULDN_T_OPEN_BROWSER = TextPair("无法打开浏览器。", "Couldn't open a browser.")
         val FORWARDING_SETTINGS_INCOMPLETE =
-            TextPair("转发设置不完整，请先修改设置。", "The forwarding settings are incomplete.")
+            TextPair("转发设置不完整，请先修改设置。", "Incomplete forward settings. Please adjust.")
         val COULDN_T_START_RELAY_HELPER = TextPair("启动转发 Helper 失败。", "Couldn't start the relay helper.")
         val RELAY_HELPER_STOPPED = TextPair("转发 Helper 已停止。", "The relay helper stopped.")
         val COULDN_T_STOP_RELAY_HELPER = TextPair("停止转发 Helper 失败。", "Couldn't stop the relay helper.")
@@ -607,12 +607,12 @@ object ManagementTexts {
             TextPair("至少需要一条端口转发。", "At least one port forward is required.")
         val TARGET_MUST_BE_IPV4_ADDRESS_HOSTNAME = TextPair(
             "目标地址不能为空，且只能使用 IPv4 地址或主机名。",
-            "The target must be an IPv4 address or hostname."
+            "Target must be an IPv4 address or hostname."
         )
         val PORTS_MUST_BE_BETWEEN_1_65535 =
             TextPair("端口必须在 1 到 65535 之间。", "Ports must be between 1 and 65535.")
         val LOCAL_PORT_CANNOT_BE_LISTENED_MORE_THAN_ONCE =
-            TextPair("同一个本地端口不能重复监听。", "A local port cannot be listened on more than once.")
+            TextPair("同一个本地端口不能重复监听。", "Local port already in use.")
     }
 
 }

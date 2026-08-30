@@ -1,19 +1,42 @@
 package com.screen.remote.android.feature.settings.ui.internal
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.screen.remote.android.core.common.AppDimens
+import com.screen.remote.android.core.common.constants.AppTextSizes
 import com.screen.remote.android.core.common.constants.IosDesignTokens
 import com.screen.remote.android.core.common.manager.HapticFeedbackManager
 import com.screen.remote.android.core.common.manager.LogManager
 import com.screen.remote.android.core.designsystem.component.DialogPage
+import com.screen.remote.android.core.designsystem.component.HelpIcon
+import com.screen.remote.android.core.designsystem.component.SectionTitle
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
 import com.screen.remote.android.core.domain.model.AppSettings
 import com.screen.remote.android.core.i18n.SettingsTexts
-import com.screen.remote.android.feature.settings.ui.SettingsCard
-import com.screen.remote.android.feature.settings.ui.SettingsDivider
-import com.screen.remote.android.feature.settings.ui.SettingsItem
-import com.screen.remote.android.feature.settings.ui.SettingsSwitch
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun SettingsScreenContent(
@@ -25,6 +48,7 @@ internal fun SettingsScreenContent(
     onNavigateToAppearance: () -> Unit,
     onNavigateToLanguage: () -> Unit,
     onNavigateToAdbKeys: () -> Unit,
+    onNavigateToLocalAdb: () -> Unit,
     onNavigateToLogManagement: () -> Unit,
     onNavigateToGroupManagement: () -> Unit,
     onNavigateToBackupRestore: () -> Unit,
@@ -33,65 +57,56 @@ internal fun SettingsScreenContent(
     onOpenIssueTracker: () -> Unit,
     onOpenUserGuide: () -> Unit,
 ) {
-    DialogPage(
-        title = texts.title,
-        onDismiss = onBack,
-        showBackButton = false,
-        rightButtonText = texts.done,
-        onRightButtonClick = onBack,
-        enableScroll = true,
-        scrollContentTopPadding = IosDesignTokens.dialogCompactHeaderSpacerHeight,
-        scrollContentBottomPadding = IosDesignTokens.dialogCompactBottomSpacerHeight,
-    ) {
-        GeneralSettingsSection(
-            settings = settings,
-            texts = texts,
-            onNavigateToAppearance = onNavigateToAppearance,
-            onNavigateToLanguage = onNavigateToLanguage,
-            onNavigateToAbout = onNavigateToAbout,
-            onNavigateToGroupManagement = onNavigateToGroupManagement,
-            onNavigateToBackupRestore = onNavigateToBackupRestore,
-            onNavigateToCustomCommands = onNavigateToCustomCommands,
-            onUpdateSettings = onUpdateSettings,
-        )
+    ScreenRemoteMiuixTheme(themeMode = settings.themeMode) {
+        DialogPage(
+            title = texts.title,
+            onDismiss = onBack,
+            showBackButton = false,
+            rightButtonText = texts.done,
+            onRightButtonClick = onBack,
+            enableScroll = true,
+            scrollContentTopPadding = IosDesignTokens.dialogCompactHeaderSpacerHeight,
+            scrollContentBottomPadding = IosDesignTokens.dialogCompactBottomSpacerHeight,
+        ) {
+            GeneralSettingsSection(
+                settings = settings,
+                texts = texts,
+                onNavigateToAppearance = onNavigateToAppearance,
+                onNavigateToLanguage = onNavigateToLanguage,
+                onNavigateToAbout = onNavigateToAbout,
+                onNavigateToGroupManagement = onNavigateToGroupManagement,
+                onNavigateToBackupRestore = onNavigateToBackupRestore,
+                onNavigateToCustomCommands = onNavigateToCustomCommands,
+                onUpdateSettings = onUpdateSettings,
+            )
 
-        Spacer(
-            modifier =
-                androidx.compose.ui.Modifier
-                    .height(10.dp),
-        )
+            Spacer(modifier = Modifier.height(10.dp))
 
-        AdbManagementSection(
-            texts = texts,
-            routeState = routeState,
-            onNavigateToAdbKeys = onNavigateToAdbKeys,
-        )
+            AdbManagementSection(
+                texts = texts,
+                routeState = routeState,
+                onNavigateToAdbKeys = onNavigateToAdbKeys,
+                onNavigateToLocalAdb = onNavigateToLocalAdb,
+            )
 
-        Spacer(
-            modifier =
-                androidx.compose.ui.Modifier
-                    .height(10.dp),
-        )
+            Spacer(modifier = Modifier.height(10.dp))
 
-        LogSettingsSection(
-            settings = settings,
-            texts = texts,
-            routeState = routeState,
-            onNavigateToLogManagement = onNavigateToLogManagement,
-            onUpdateSettings = onUpdateSettings,
-        )
+            LogSettingsSection(
+                settings = settings,
+                texts = texts,
+                routeState = routeState,
+                onNavigateToLogManagement = onNavigateToLogManagement,
+                onUpdateSettings = onUpdateSettings,
+            )
 
-        Spacer(
-            modifier =
-                androidx.compose.ui.Modifier
-                    .height(10.dp),
-        )
+            Spacer(modifier = Modifier.height(10.dp))
 
-        FeedbackSupportSection(
-            texts = texts,
-            onOpenIssueTracker = onOpenIssueTracker,
-            onOpenUserGuide = onOpenUserGuide,
-        )
+            FeedbackSupportSection(
+                texts = texts,
+                onOpenIssueTracker = onOpenIssueTracker,
+                onOpenUserGuide = onOpenUserGuide,
+            )
+        }
     }
 }
 
@@ -176,6 +191,7 @@ private fun AdbManagementSection(
     texts: SettingsScreenTexts,
     routeState: SettingsScreenRouteState,
     onNavigateToAdbKeys: () -> Unit,
+    onNavigateToLocalAdb: () -> Unit,
 ) {
     SettingsCard(title = texts.adbManagement) {
         SettingsItem(
@@ -188,6 +204,12 @@ private fun AdbManagementSection(
             title = texts.devicePairing,
             helpText = texts.helpDevicePairing,
             onClick = routeState::openDevicePairingDialog,
+        )
+        SettingsDivider()
+        SettingsItem(
+            title = texts.localAdb,
+            helpText = texts.helpLocalAdb,
+            onClick = onNavigateToLocalAdb,
         )
     }
 }
@@ -329,5 +351,141 @@ private fun FeedbackSupportSection(
             isLink = true,
             onClick = onOpenUserGuide,
         )
+    }
+}
+
+@Composable
+private fun SettingsCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle(title)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = AppDimens.cardCornerRadius,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
+        thickness = 0.5.dp,
+        color = MiuixTheme.colorScheme.dividerLine,
+    )
+}
+
+@Composable
+private fun SettingsItem(
+    title: String,
+    subtitle: String? = null,
+    showExternalIcon: Boolean = false,
+    isDestructive: Boolean = false,
+    isLink: Boolean = false,
+    enabled: Boolean = true,
+    helpText: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val textColor =
+        when {
+            !enabled -> MiuixTheme.colorScheme.disabledOnSurface
+            isDestructive -> MiuixTheme.colorScheme.error
+            isLink -> MiuixTheme.colorScheme.primary
+            else -> MiuixTheme.colorScheme.onBackground
+        }
+
+    BasicComponent(
+        modifier = Modifier.height(AppDimens.listItemHeight),
+        insideMargin = PaddingValues(horizontal = IosDesignTokens.standardHorizontalPadding),
+        enabled = enabled,
+        onClick = onClick,
+        endActions = if (showExternalIcon) {
+            {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = null,
+                    tint = if (isLink) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    modifier = Modifier.size(IosDesignTokens.externalIconSize),
+                )
+            }
+        } else {
+            null
+        },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(IosDesignTokens.compactInlineSpacing),
+        ) {
+            androidx.compose.material3.Text(
+                text = title,
+                fontSize = AppTextSizes.body,
+                fontWeight = FontWeight.Normal,
+                color = textColor,
+            )
+            if (helpText != null) {
+                HelpIcon(helpText = helpText)
+            }
+        }
+        if (subtitle != null) {
+            androidx.compose.material3.Text(
+                text = subtitle,
+                fontSize = AppTextSizes.caption,
+                fontWeight = FontWeight.Normal,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitch(
+    title: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    helpText: String? = null,
+    trailingAction: (@Composable () -> Unit)? = null,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val currentOnCheckedChange = androidx.compose.runtime.rememberUpdatedState(onCheckedChange)
+    BasicComponent(
+        modifier = Modifier.height(AppDimens.listItemHeight),
+        insideMargin = PaddingValues(horizontal = IosDesignTokens.standardHorizontalPadding),
+        endActions = {
+            trailingAction?.invoke()
+            com.screen.remote.android.core.designsystem.component.IOSSwitch(
+                checked = checked,
+                enabled = enabled,
+                onCheckedChange = { currentOnCheckedChange.value(it) },
+            )
+        },
+        onClick = {
+            if (enabled) {
+                currentOnCheckedChange.value(!checked)
+            }
+        },
+        role = androidx.compose.ui.semantics.Role.Switch,
+        enabled = enabled,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(IosDesignTokens.compactInlineSpacing),
+        ) {
+            androidx.compose.material3.Text(
+                text = title,
+                fontSize = AppTextSizes.body,
+                fontWeight = FontWeight.Normal,
+                color = if (enabled) MiuixTheme.colorScheme.onBackground else MiuixTheme.colorScheme.disabledOnSurface,
+            )
+            if (helpText != null) {
+                HelpIcon(helpText = helpText)
+            }
+        }
     }
 }

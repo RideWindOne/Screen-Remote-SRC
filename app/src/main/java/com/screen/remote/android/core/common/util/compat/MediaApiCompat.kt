@@ -97,6 +97,18 @@ fun writeAudioTrackBlockingCompat(
         audioTrack.write(data, offset, size)
     }
 
+fun writeAudioTrackNonBlockingCompat(
+    audioTrack: AudioTrack,
+    data: ByteArray,
+    offset: Int,
+    size: Int,
+): Int =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        Api23Media.writeNonBlocking(audioTrack, data, offset, size)
+    } else {
+        audioTrack.write(data, offset, size)
+    }
+
 /**
  * API 21-22 cannot replace a configured codec's output Surface.
  * Returns false so the caller can retain the target for the next codec configuration.
@@ -123,8 +135,8 @@ private object Api23Media {
                 .Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 ).setAudioFormat(
                     AudioFormat
@@ -147,6 +159,13 @@ private object Api23Media {
         offset: Int,
         size: Int,
     ): Int = audioTrack.write(data, offset, size, AudioTrack.WRITE_BLOCKING)
+
+    fun writeNonBlocking(
+        audioTrack: AudioTrack,
+        data: ByteArray,
+        offset: Int,
+        size: Int,
+    ): Int = audioTrack.write(data, offset, size, AudioTrack.WRITE_NON_BLOCKING)
 
     fun setOutputSurface(
         codec: MediaCodec,

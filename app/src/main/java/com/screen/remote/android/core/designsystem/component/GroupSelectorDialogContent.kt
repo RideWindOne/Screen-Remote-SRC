@@ -12,9 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,14 +63,9 @@ private fun GroupSelectorTreeSection(
         modifier = Modifier.padding(bottom = IosDesignTokens.dialogHeaderSpacerHeight),
     )
 
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppDimens.cardCornerRadius),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Column {
             TreeRootItemForSelector(
@@ -82,10 +76,9 @@ private fun GroupSelectorTreeSection(
 
             if ("/" in state.expandedPaths) {
                 treeNodes.forEach { node ->
-                    HorizontalDivider(
+                    MiuixHorizontalDivider(
                         modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = IosDesignTokens.dividerAlpha),
                     )
 
                     TreeNodeItemForSelector(
@@ -114,24 +107,18 @@ private fun GroupSelectorSelectedGroupsSection(
         modifier = Modifier.padding(bottom = IosDesignTokens.dialogHeaderSpacerHeight),
     )
 
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppDimens.cardCornerRadius),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Column {
             state.tempSelectedIds.forEachIndexed { index, groupId ->
                 val group = availableGroups.find { it.id == groupId } ?: return@forEachIndexed
 
                 if (index > 0) {
-                    HorizontalDivider(
+                    MiuixHorizontalDivider(
                         modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = IosDesignTokens.dividerAlpha),
                     )
                 }
 

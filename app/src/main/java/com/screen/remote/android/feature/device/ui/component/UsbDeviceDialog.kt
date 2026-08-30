@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -34,9 +33,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,7 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -353,15 +353,12 @@ fun UsbDeviceItem(
     showPermissionHint: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Surface(
+    MiuixCard(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(AppDimens.cardCornerRadius))
                 .clickable(enabled = !isConnecting) { onClick() },
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.5.dp,
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Row(
             modifier =
@@ -450,9 +447,16 @@ fun UsbDeviceItem(
                     strokeWidth = 2.dp,
                 )
             } else if (showConnectButton && deviceInfo.hasPermission) {
-                TextButton(onClick = onClick) {
-                    Text(AdbTexts.USB_CONNECT_BUTTON.get())
-                }
+                MiuixTextButton(
+                    text = AdbTexts.USB_CONNECT_BUTTON.get(),
+                    onClick = onClick,
+                    colors =
+                        MiuixButtonDefaults.textButtonColors(
+                            color = Color.Transparent,
+                            disabledColor = Color.Transparent,
+                            textColor = MaterialTheme.colorScheme.primary,
+                        ),
+                )
             } else if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.Check,

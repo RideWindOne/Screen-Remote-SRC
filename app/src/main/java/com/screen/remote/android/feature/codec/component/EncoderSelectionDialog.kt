@@ -1,9 +1,7 @@
 package com.screen.remote.android.feature.codec.component
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +19,7 @@ import com.screen.remote.android.core.domain.model.ConnectionCandidate
 import com.screen.remote.android.core.domain.model.EncoderCapability
 import com.screen.remote.android.core.domain.model.toAddressEndpoint
 import com.screen.remote.android.core.i18n.SessionTexts
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import com.screen.remote.android.feature.codec.component.encoder.DetectingCard
 import com.screen.remote.android.feature.codec.component.encoder.EmptyCard
 import com.screen.remote.android.feature.codec.component.encoder.EncoderListSection
@@ -226,26 +225,21 @@ fun EncoderSelectionDialog(
         // 编码器选项
         SectionTitle(SessionTexts.SECTION_ENCODER_OPTIONS.get())
 
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Column {
-                EncoderOptionsSection(
-                    selectedEncoder = selectedEncoder,
-                    customEncoderName = customEncoderName,
-                    onDefaultEncoderSelected = {
-                        selectedEncoder = ""
-                        selectedCodec = ""
-                        customEncoderName = ""
-                    },
-                    onCustomEncoderNameChange = {
-                        customEncoderName = it
-                        selectedEncoder = ""
-                        selectedCodec = ""
-                    },
-                )
-            }
+        MiuixCard {
+            EncoderOptionsSection(
+                selectedEncoder = selectedEncoder,
+                customEncoderName = customEncoderName,
+                onDefaultEncoderSelected = {
+                    selectedEncoder = ""
+                    selectedCodec = ""
+                    customEncoderName = ""
+                },
+                onCustomEncoderNameChange = {
+                    customEncoderName = it
+                    selectedEncoder = ""
+                    selectedCodec = ""
+                },
+            )
         }
 
         // 检测到的编码器

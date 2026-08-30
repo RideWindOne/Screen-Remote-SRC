@@ -39,13 +39,14 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -287,12 +288,8 @@ private fun SessionManagementTerminalDisplay(
     val outputLineHeight = SessionManagementTerminalTextTokens.outputLineHeight * textScale
     val inputFontSize = SessionManagementTerminalTextTokens.inputFontSize * textScale
     val inputLineHeight = SessionManagementTerminalTextTokens.inputLineHeight * textScale
-    Surface(
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
+    SessionManagementCard(
         modifier = modifier,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
     ) {
         Surface(
             shape = SessionManagementCardShape,
@@ -327,9 +324,8 @@ private fun SessionManagementTerminalDisplay(
                     onClear = onClear,
                 )
 
-                HorizontalDivider(
+                MiuixHorizontalDivider(
                     thickness = 0.5.dp,
-                    color = terminalPalette.separator,
                 )
 
                 SessionManagementTerminalHistoryActions(
@@ -396,53 +392,46 @@ private fun SessionManagementTerminalHistoryActions(
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(
+        MiuixTextButton(
+            text = "Ctrl+C",
             onClick = onInterrupt,
             enabled = interruptEnabled,
-            modifier = Modifier.heightIn(min = 30.dp),
-        ) {
-            Text(
-                text = "Ctrl+C",
-                color =
-                    if (interruptEnabled) {
-                        SessionManagementCommandErrorColor
-                    } else {
-                        SessionManagementCommandHintColor.copy(alpha = 0.32f)
-                    },
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = SessionManagementTerminalTextTokens.monospace,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        TextButton(
+            minHeight = 30.dp,
+            colors =
+                MiuixButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor =
+                        if (interruptEnabled) {
+                            SessionManagementCommandErrorColor
+                        } else {
+                            SessionManagementCommandHintColor.copy(alpha = 0.32f)
+                        },
+                ),
+        )
+        MiuixTextButton(
+            text = ManagementTexts.Commands.COMPLETE.get(),
             onClick = onComplete,
             enabled = interruptEnabled && !isCompletionLoading,
-            modifier = Modifier.heightIn(min = 30.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = ManagementTexts.Commands.COMPLETE.get(),
-                    color =
+            minHeight = 30.dp,
+            colors =
+                MiuixButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor =
                         if (interruptEnabled) {
                             SessionManagementCommandPromptColor
                         } else {
                             SessionManagementCommandHintColor.copy(alpha = 0.32f)
                         },
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = SessionManagementTerminalTextTokens.monospace,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (isCompletionLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        color = SessionManagementCommandPromptColor,
-                        strokeWidth = 2.dp,
-                    )
-                }
-            }
+                ),
+        )
+        if (isCompletionLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                color = SessionManagementCommandPromptColor,
+                strokeWidth = 2.dp,
+            )
         }
         Spacer(modifier = Modifier.weight(1f))
         IconButton(
@@ -518,10 +507,9 @@ private fun SessionManagementTerminalContent(
                 items(displayLines.size) { index ->
                     val line = displayLines[index]
                     if (line.tone == TerminalOutputTone.COMMAND_SEPARATOR) {
-                        HorizontalDivider(
+                        MiuixHorizontalDivider(
                             modifier = Modifier.padding(vertical = 5.dp),
                             thickness = 0.5.dp,
-                            color = terminalPalette.separator.copy(alpha = 0.36f),
                         )
                     } else {
                         Text(
@@ -548,22 +536,21 @@ private fun SessionManagementTerminalContent(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
+                MiuixTextButton(
+                    text = ManagementTexts.Commands.COPY_ALL.get(),
                     onClick = {
                         clipboardScope.launch {
                             clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("Screen Remote", output)))
                         }
                     },
-                    modifier = Modifier.heightIn(min = 30.dp),
-                ) {
-                    Text(
-                        text = ManagementTexts.Commands.COPY_ALL.get(),
-                        color = SessionManagementCommandPromptColor,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = SessionManagementTerminalTextTokens.monospace,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                    minHeight = 30.dp,
+                    colors =
+                        MiuixButtonDefaults.textButtonColors(
+                            color = androidx.compose.ui.graphics.Color.Transparent,
+                            disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                            textColor = SessionManagementCommandPromptColor,
+                        ),
+                )
 
                 IconButton(
                     onClick = onClear,
@@ -1055,11 +1042,7 @@ private fun SessionManagementCommandPresetCard(
     onExecuteCommand: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
+    SessionManagementCard(
         modifier = modifier,
     ) {
         Column(

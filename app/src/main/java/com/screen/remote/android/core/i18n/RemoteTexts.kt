@@ -11,7 +11,7 @@ object RemoteTexts {
     val REMOTE_STATS_NETWORK_ACTUAL = TextPair("网络实际", "Network Actual")
 
     // 远程控制错误
-    val ERROR_CONTROL_NOT_READY = TextPair("控制连接未就绪", "Control connection not ready")
+    val ERROR_CONTROL_NOT_READY = TextPair("控制连接未就绪", "Control link not ready")
     val ERROR_TEXT_TOO_LONG = TextPair("文本过长（最大 300 字节）", "Text too long (max 300 bytes)")
 
     // RemoteDisplayScreen
@@ -61,6 +61,9 @@ object RemoteTexts {
     val REMOTE_DEVICE_RESOLUTION_ADAPTED = TextPair("已适配设备分辨率", "Device resolution adapted")
     val REMOTE_DEVICE_RESOLUTION_RESTORED = TextPair("已恢复设备分辨率", "Device resolution restored")
     val REMOTE_DEVICE_RESOLUTION_CHANGE_FAILED = TextPair("修改设备分辨率失败", "Failed to change device resolution")
+    val REMOTE_MIRROR_MODE = TextPair("镜像模式", "Mirror mode")
+    val REMOTE_MIRROR_MODE_ENABLED = TextPair("已开启镜像模式", "Mirror mode enabled")
+    val REMOTE_MIRROR_MODE_DISABLED = TextPair("已关闭镜像模式", "Mirror mode disabled")
     val REMOTE_FILE_UPLOADED = TextPair("已上传到 %s", "Uploaded to %s")
     val REMOTE_APK_INSTALLED = TextPair("APK 安装成功：%s", "APK installed: %s")
     val REMOTE_FILE_SEND_FAILED = TextPair("文件发送失败", "Failed to send file")
@@ -69,14 +72,14 @@ object RemoteTexts {
     val REMOTE_TARGET_KEYBOARD_OPEN =
         TextPair(
             "目标设备键盘已打开，可能影响底部按钮点击",
-            "The target device keyboard is open and may interfere with the bottom buttons",
+            "Device keyboard open; bottom buttons may be obstructed",
         )
     val REMOTE_DECODER_SIZE_UNSUPPORTED_TITLE =
         TextPair("当前解码器不支持此分辨率", "Decoder does not support this resolution")
     val REMOTE_DECODER_SIZE_UNSUPPORTED_MESSAGE =
         TextPair(
             "固定解码器 %s 无法解码 %d×%d。是否使用 maxSize=%d 临时重新连接？此操作不会修改会话配置。",
-            "The fixed decoder %s cannot decode %d×%d. Reconnect temporarily with maxSize=%d? This will not change the session configuration.",
+            "Decoder %s cannot decode %d×%d. Reconnect with maxSize=%d? Session settings will not change.",
         )
     val REMOTE_DECODER_SIZE_RECOVERY_CONFIRM =
         TextPair("降低尺寸", "Reduce Size")
@@ -87,24 +90,24 @@ object RemoteTexts {
     val REMOTE_CAPTURE_SIZE_UNSUPPORTED_MESSAGE =
         TextPair(
             "目标设备无法以当前尺寸启动视频采集或编码。是否使用 maxSize=%d 临时重新连接？此操作不会修改会话配置。",
-            "The target device could not start video capture or encoding at the current size. Reconnect temporarily with maxSize=%d? This will not change the session configuration.",
+            "Device cannot capture or encode at current size. Reconnect with maxSize=%d? Session settings will not change.",
         )
     val REMOTE_VIDEO_SIZE_RECOVERY_EXHAUSTED =
         TextPair(
             "目标设备在最低恢复尺寸 maxSize=540 下仍无法完成视频解码。请更换视频编码器或解码器，或在会话设置中启用兼容模式。",
-            "Video decoding still failed at the minimum recovery size maxSize=540. Choose another video encoder or decoder, or enable compatibility mode in the session settings.",
+            "Video decode failed even at maxSize=540. Switch video encoder/decoder, or enable Compatibility Mode in settings.",
         )
     val REMOTE_DEFAULT_VIDEO_ENCODER = TextPair("默认视频编码器", "default video encoder")
     val REMOTE_VIDEO_ENCODER_RUNTIME_FAILED =
         TextPair(
             "视频编码器 %s 在目标设备上运行失败。请在会话设置中更换视频编码器；如果其他编码器仍不可用，请启用兼容模式。",
-            "Video encoder %s failed on the target device. Choose another video encoder in the session settings; if no encoder works, enable compatibility mode.",
+            "Video encoder %s failed on target device. Switch encoder in session settings, or enable Compatibility Mode.",
         )
     val REMOTE_SESSION_CONNECTION_FAILED_TITLE = TextPair("%s 连接失败", "%s connection failed")
 
     val SCRCPY_AUDIO_METADATA_READ = TextPair("音频元数据读取完成", "Audio metadata read complete")
     val SCRCPY_CLEANED_OLD_SERVER_PROCESS =
-        TextPair("已清理旧的 scrcpy-server 进程", "Cleaned old scrcpy-server process")
+        TextPair("已清理旧的 scrcpy-server 进程", "Cleaned old server process")
     val SCRCPY_CLEANUP_OLD_RESOURCES_FAILED = TextPair("清理旧资源失败", "Failed to cleanup old resources")
     val SCRCPY_VIDEO_SOCKET_CONNECTED = TextPair("视频 Socket 已连接", "Video socket connected")
     val SCRCPY_VIDEO_SOCKET_NOT_CONNECTED = TextPair("视频 Socket 未连接", "Video socket not connected")
@@ -113,24 +116,24 @@ object RemoteTexts {
 
     // Server 推送和启动
     val REMOTE_PUSHING_SERVER = TextPair("推送 Server...", "Pushing Server...")
-    val REMOTE_SERVER_PUSHED = TextPair("Server 推送成功", "Server pushed successfully")
+    val REMOTE_SERVER_PUSHED = TextPair("Server 推送成功", "Server pushed")
     val REMOTE_PUSH_FAILED = TextPair("Server 推送失败", "Server push failed")
     val REMOTE_STARTING_SERVER = TextPair("启动 Server...", "Starting Server...")
-    val REMOTE_SERVER_STARTED = TextPair("Server 启动成功", "Server started successfully")
+    val REMOTE_SERVER_STARTED = TextPair("Server 启动成功", "Server started")
     val REMOTE_START_FAILED = TextPair("Server 启动失败", "Server start failed")
 
     // Forward 端口转发
     val REMOTE_SETTING_FORWARD = TextPair("设置端口转发...", "Setting up port forwarding...")
-    val REMOTE_FORWARD_SETUP = TextPair("端口转发成功", "Port forwarding successful")
+    val REMOTE_FORWARD_SETUP = TextPair("端口转发成功", "Port forward ready")
     val REMOTE_FORWARD_FAILED = TextPair("端口转发失败", "Port forwarding failed")
 
     // Socket 连接
     val REMOTE_CONNECTING_SOCKET = TextPair("连接 Socket...", "Connecting Socket...")
-    val REMOTE_SOCKET_CONNECTED = TextPair("Socket 连接成功", "Socket connected successfully")
+    val REMOTE_SOCKET_CONNECTED = TextPair("Socket 连接成功", "Socket connected")
     val REMOTE_SOCKET_ERROR = TextPair("Socket 错误", "Socket error")
     val SCRCPY_METADATA_READ_FAILED = TextPair("元数据读取失败", "Metadata read failed")
     val SCRCPY_SCREEN_WAKE_SIGNAL_SENT =
-        TextPair("屏幕唤醒信号已发送（已触发关键帧）", "Screen wake signal sent (key frame triggered)")
+        TextPair("屏幕唤醒信号已发送（已触发关键帧）", "Wake signal sent (keyframe requested)")
     val SCRCPY_WAKE_SCREEN_FAILED = TextPair("唤醒屏幕失败", "Failed to wake screen")
     val SCRCPY_REMOVED_ADB_FORWARD = TextPair("已移除 ADB forward", "Removed ADB forward")
     val SCRCPY_REMOVE_FORWARD_FAILED = TextPair("移除 forward 失败", "Failed to remove forward")

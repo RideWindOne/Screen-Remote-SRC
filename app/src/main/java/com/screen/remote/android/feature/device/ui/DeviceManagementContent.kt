@@ -17,8 +17,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.screen.remote.android.core.common.AppColors
+import com.screen.remote.android.core.common.AppDimens
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -111,14 +113,9 @@ fun DeviceCard(
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Row(
             modifier =
@@ -172,7 +169,7 @@ fun DeviceCard(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "断开",
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = AppColors.warning,
                     )
                 }
             }

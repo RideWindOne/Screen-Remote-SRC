@@ -149,6 +149,11 @@ class MainViewModel(
     val usbDevices get() = dependencies.adbConnectionManager.getUsbDevices()
     val connectedAdbDevices get() = dependencies.adbConnectionManager.connectedDevices
 
+    suspend fun connectUsbDevice(
+        usbDevice: android.hardware.usb.UsbDevice,
+        deviceName: String? = null,
+    ): Result<String> = dependencies.adbConnectionManager.connectUsbDevice(usbDevice, deviceName)
+
     fun selectGroup(groupPath: String) = groupViewModel.selectGroup(groupPath)
 
     fun addGroup(
@@ -184,6 +189,12 @@ class MainViewModel(
     fun removeSession(id: String) = sessionViewModel.removeSession(id)
 
     fun copySession(sessionData: SessionData) = sessionViewModel.copySession(sessionData)
+
+    fun addLocalDeviceSession(port: Int = 5555) = sessionViewModel.addLocalDeviceSession(port)
+
+    fun syncLocalDevicePort(port: Int) = sessionViewModel.syncLocalDevicePort(port)
+
+    suspend fun updateLocalDevicePort(port: Int) = sessionViewModel.updateLocalDevicePort(port)
 
     suspend fun resetSessionConnectionAndDetection(sessionId: String): Result<Unit> =
         runCatching {

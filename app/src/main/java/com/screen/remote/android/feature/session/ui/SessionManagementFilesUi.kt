@@ -52,7 +52,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.screen.remote.android.core.common.AppColors
+import com.screen.remote.android.core.common.IosDesignTokens
 import com.screen.remote.android.core.designsystem.component.AppDivider
 import com.screen.remote.android.core.i18n.ManagementTexts
 import kotlinx.coroutines.Dispatchers
@@ -947,15 +949,22 @@ private fun SessionManagementFileDialogButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    TextButton(
+    MiuixTextButton(
+        text = text,
         enabled = enabled,
         onClick = onClick,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+        colors =
+            MiuixButtonDefaults.textButtonColors(
+                color = Color.Transparent,
+                disabledColor = Color.Transparent,
+                textColor =
+                    if (enabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.primary.copy(alpha = IosDesignTokens.disabledActionAlpha)
+                    },
+            ),
+    )
 }
 
 @Composable

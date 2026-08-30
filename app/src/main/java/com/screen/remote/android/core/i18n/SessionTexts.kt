@@ -21,11 +21,11 @@ object SessionTexts {
     val MAIN_SCAN_CHECKING_DYNAMIC_PORTS = TextPair("正在探测动态端口…", "Checking dynamic ports…")
     val MAIN_SCAN_COMPLETE = TextPair("扫描完成", "Scan Complete")
     val MAIN_SCAN_FAILED = TextPair("扫描失败", "Scan Failed")
-    val MAIN_SCAN_NETWORK_CHANGED = TextPair("网络已变化，请刷新后重新扫描", "Network changed. Refresh to scan again.")
+    val MAIN_SCAN_NETWORK_CHANGED = TextPair("网络已变化，请刷新后重新扫描", "Network changed. Tap to rescan.")
     val MAIN_SCAN_PROGRESS = TextPair("%d / %d", "%d / %d")
     val MAIN_REFRESH_SCAN = TextPair("重新扫描", "Scan Again")
     val MAIN_LOCAL_NETWORK_PERMISSION_REQUIRED =
-        TextPair("需要局域网权限才能扫描设备", "Local network permission is required to scan devices")
+        TextPair("需要局域网权限才能扫描设备", "Local network permission required to scan")
 
     // 会话列表
     val SESSION_NO_SESSIONS = TextPair("没有 Scrcpy Sessions", "No Scrcpy Sessions")
@@ -33,7 +33,7 @@ object SessionTexts {
     val SESSION_CONNECTED = TextPair("已连接", "Connected")
     val SESSION_CONFIRM_DELETE = TextPair("确认删除", "Confirm Delete")
     val SESSION_CONFIRM_DELETE_MESSAGE = TextPair(
-        "确定要删除会话 \"%s\" 吗？", "Are you sure you want to delete session \"%s\"?"
+        "确定要删除会话 \"%s\" 吗？", "Delete session \"%s\"?"
     )
     val SESSION_DELETE = TextPair("删除", "Delete")
     val SESSION_CANCEL = TextPair("取消", "Cancel")
@@ -45,25 +45,33 @@ object SessionTexts {
     val SESSION_COPY_URL = TextPair("复制 URL", "Copy URL")
     val SESSION_MANAGE = TextPair("管理功能", "Manage")
     val SESSION_GAME_MODE_BADGE = TextPair("游戏", "Game")
-    val SESSION_RESET_CONNECTION = TextPair("重置连接并重新检测", "Reset Connection and Redetect")
+    val SESSION_RESET_CONNECTION = TextPair("重置连接并重新检测", "Reset link & redetect")
     val SESSION_RESET_CONNECTION_SUCCESS = TextPair(
         "ADB 连接和自动探测缓存已重置，下次连接将重新建链并检测编解码器",
-        "The ADB connection and auto-detection cache were reset. The next connection will rebuild the link and redetect codecs.",
+        "Connection cache reset. Next connection will re-probe codecs.",
     )
-    val SESSION_RESET_CONNECTION_FAILED = TextPair("重置会话连接失败", "Failed to reset the session connection")
+    val SESSION_RESET_CONNECTION_FAILED = TextPair("重置会话连接失败", "Failed to reset connection")
     val LATENCY_TEST_ENTRY = TextPair("连接延迟测试", "SpeedTest")
     val LATENCY_TEST_HELP = TextPair(
         "测试当前会话的全部 mDNS 与 TCP 地址，并在页面中显示完整结果。",
         "Test every mDNS and TCP endpoint in this session and show all results on screen.",
     )
-    val LATENCY_TEST_COPY_ALL = TextPair("复制全部测试结果", "Copy All Test Results")
+    val LATENCY_TEST_COPY_ALL = TextPair("复制全部测试结果", "Copy all results")
     val LATENCY_TEST_COPIED = TextPair("全部测试结果已复制", "All test results copied")
     val SESSION_EMPTY_HINT = TextPair(
         "点击右上角 + 按钮开始新的 scrcpy 会话。\n会话会保存在此处以便快速访问。",
-        "Tap the + button in the top right to start a new scrcpy session.\nSessions will be saved here for quick access.",
+        "Tap + to start a new scrcpy session.\nSaved sessions will appear here.",
     )
     val SESSION_ADD = TextPair("添加会话", "Add Session")
     val SESSION_SAVE = TextPair("保存", "Save")
+    val SESSION_LOCAL_DEVICE_NOT_SUPPORT_MIRROR = TextPair(
+        "本机设备不支持屏幕镜像投屏",
+        "Local screen mirroring unsupported",
+    )
+    val SESSION_LOCAL_DEVICE_HINT = TextPair(
+        "可能会出现套娃情况，出现异常可锁屏/重启",
+        "Risk of recursion. Lock or reboot if glitched.",
+    )
     val ONBOARDING_SKIP = TextPair("跳过", "Skip")
     val ONBOARDING_SWIPE_HINT = TextPair("左右滑动，探索更多", "Swipe to explore")
 
@@ -239,7 +247,7 @@ object SessionTexts {
     val GROUP_REMOVE = TextPair("删除", "Remove")
     val GROUP_CONFIRM_DELETE = TextPair("确认删除分组", "Confirm Delete Group")
     val GROUP_CONFIRM_DELETE_MESSAGE =
-        TextPair("确定要删除分组 \"%s\" 吗？", "Are you sure you want to delete group \"%s\"?")
+        TextPair("确定要删除分组 \"%s\" 吗？", "Delete group \"%s\"?")
     val GROUP_PLACEHOLDER_NAME = TextPair("输入分组名称", "Enter group name")
     val GROUP_PARENT_PATH = TextPair("父路径", "Parent Path")
     val GROUP_PATH_PREVIEW = TextPair("完整路径预览", "Full Path Preview")
@@ -340,7 +348,7 @@ object SessionTexts {
     val PLACEHOLDER_SEARCH_REMOTE_APP = TextPair("搜索包名", "Search package")
     val STATUS_LOADING_REMOTE_APPS = TextPair("正在读取远端应用…", "Loading remote apps…")
     val STATUS_ENTER_REMOTE_APP_QUERY =
-        TextPair("输入关键字后点击 Q，或直接查询全部", "Enter a keyword and tap Q, or query all apps")
+        TextPair("输入关键字后点击 Q，或直接查询全部", "Search keyword, or tap All")
     val ACTION_QUERY_ALL_REMOTE_APPS = TextPair("全部", "All")
     val STATUS_NO_REMOTE_APPS = TextPair("未找到可启动的远端应用", "No launchable remote apps found")
     val ERROR_REMOTE_APP_LIST = TextPair("读取远端应用列表失败", "Couldn't load remote apps")
@@ -365,7 +373,7 @@ object SessionTexts {
     val MDNS_CONNECT_EMPTY = TextPair("暂未发现", "Not found")
     val MDNS_DEVICE_CONFIRMING = TextPair("正在确认", "Confirming")
     val MDNS_DEVICE_UNPAIRED = TextPair("未配对", "Not paired")
-    val MDNS_PAIRING_REQUIRED = TextPair("请前往 ADB 配对页面配对", "Please pair the device on the ADB pairing page")
+    val MDNS_PAIRING_REQUIRED = TextPair("请前往 ADB 配对页面配对", "Pair required on ADB pairing page")
     val ENDPOINT_STATUS_ADB_CONNECTED = TextPair("ADB 已连接", "ADB connected")
     val ENDPOINT_STATUS_NEARBY = TextPair("附近可见", "Nearby")
     val ENDPOINT_STATUS_CONFIRMING = TextPair("正在确认设备", "Confirming device")
@@ -373,7 +381,7 @@ object SessionTexts {
 
     // 编码器选择对话框
     val ENCODER_REFRESH_BUTTON = TextPair("刷新编码器", "Refresh Encoders")
-    val ENCODER_ERROR_INPUT_HOST = TextPair("请先输入主机地址", "Please enter host first")
+    val ENCODER_ERROR_INPUT_HOST = TextPair("请先输入主机地址", "Enter host address first")
 
     // 帮助说明文本
     val HELP_SESSION_NAME = TextPair(

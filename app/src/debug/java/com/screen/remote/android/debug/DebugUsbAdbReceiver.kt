@@ -64,6 +64,7 @@ class DebugUsbAdbReceiver : BroadcastReceiver() {
         const val COMMAND_DIAG = "diag"
         const val COMMAND_DIAG_LEGACY = "diag_legacy"
         const val COMMAND_START_SCRCPY = "start_scrcpy"
+        const val COMMAND_DUMP_SEMANTICS = "dump_semantics"
 
         internal const val CONNECT_TIMEOUT_MS = 20_000L
     }

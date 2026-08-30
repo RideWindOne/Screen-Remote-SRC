@@ -147,10 +147,12 @@ internal fun SessionManagementScreen(
     DisposableEffect(activity) {
         activity?.window?.let { window ->
             ApiCompatHelper.setFullScreen(window, false)
+            ApiCompatHelper.setDecorFitsSystemWindows(window, decorFitsSystemWindows = true)
         }
         onDispose {
             activity?.window?.let { window ->
                 ApiCompatHelper.setFullScreen(window, false)
+                ApiCompatHelper.setDecorFitsSystemWindows(window, decorFitsSystemWindows = true)
             }
         }
     }

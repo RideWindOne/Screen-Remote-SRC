@@ -1,11 +1,12 @@
 package com.screen.remote.android.feature.settings.ui.internal
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.screen.remote.android.core.common.manager.LogManager
+import com.screen.remote.android.core.designsystem.miuix.MiuixDangerButton
+import com.screen.remote.android.core.designsystem.miuix.MiuixSecondaryButton
 import com.screen.remote.android.feature.device.ui.component.AdbPairingDialog
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.screen.remote.android.core.designsystem.component.IOSAlertDialog as AlertDialog
 
 @Composable
@@ -24,23 +25,23 @@ internal fun SettingsScreenDialogs(
     if (routeState.showClearLogsDialog) {
         AlertDialog(
             onDismissRequest = routeState::closeClearLogsDialog,
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(texts.clearLogsTitle) },
-            text = { Text(texts.clearLogsMessage) },
+            containerColor = MiuixTheme.colorScheme.surface,
+            title = { MiuixText(texts.clearLogsTitle) },
+            text = { MiuixText(texts.clearLogsMessage) },
             confirmButton = {
-                TextButton(
+                MiuixDangerButton(
+                    text = texts.clearLogsConfirm,
                     onClick = {
                         LogManager.clearAllLogs()
                         routeState.closeClearLogsDialog()
                     },
-                ) {
-                    Text(texts.clearLogsConfirm, color = MaterialTheme.colorScheme.error)
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = routeState::closeClearLogsDialog) {
-                    Text(texts.cancel)
-                }
+                MiuixSecondaryButton(
+                    text = texts.cancel,
+                    onClick = routeState::closeClearLogsDialog,
+                )
             },
         )
     }

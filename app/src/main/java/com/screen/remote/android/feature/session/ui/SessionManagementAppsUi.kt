@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -391,7 +390,7 @@ internal fun SessionManagementAppOptionsMenu(
             text = { Text(ManagementTexts.Apps.REFRESH_APPS.get()) },
             onClick = onRefreshList,
         )
-        HorizontalDivider()
+        AppDivider()
         AppListSort.entries.forEach { option ->
             DropdownMenuItem(
                 modifier = Modifier.height(AppsOptionsMenuRowHeight),
@@ -413,7 +412,7 @@ internal fun SessionManagementAppOptionsMenu(
                 onClick = { onSortSelected(option) },
             )
         }
-        HorizontalDivider()
+        AppDivider()
         DropdownMenuItem(
             modifier = Modifier.height(AppsOptionsMenuRowHeight),
             text = { Text(ManagementTexts.Apps.PACKAGE_NAMES_ONLY.get()) },
@@ -428,7 +427,7 @@ internal fun SessionManagementAppOptionsMenu(
             },
             onClick = { onPackageNameOnlyModeChanged(!packageNameOnlyMode) },
         )
-        HorizontalDivider()
+        AppDivider()
         AppListFilter.entries.forEach { option ->
             DropdownMenuItem(
                 modifier = Modifier.height(AppsOptionsMenuRowHeight),

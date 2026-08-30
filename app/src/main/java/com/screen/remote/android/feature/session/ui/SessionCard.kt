@@ -24,8 +24,10 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.screen.remote.android.core.common.AppColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +79,8 @@ fun SessionCard(
     onDelete: () -> Unit = {},
 ) {
     val cardColor = getCardColorByIndex(index)
+    val cardContentColor = cardForegroundColor(cardColor)
+    val cardMutedContentColor = cardContentColor.copy(alpha = 0.9f)
     val connectionResetEnabled = !isConnecting && !isResettingConnection
     var showMenu by remember { mutableStateOf(false) }
     var menuOffsetX by remember { mutableStateOf(0.dp) }
@@ -90,8 +95,9 @@ fun SessionCard(
     val txtManage = rememberText(SessionTexts.SESSION_MANAGE)
     val txtGameModeBadge = rememberText(SessionTexts.SESSION_GAME_MODE_BADGE)
     val txtResetConnection = rememberText(SessionTexts.SESSION_RESET_CONNECTION)
+    val txtLocalDeviceHint = rememberText(SessionTexts.SESSION_LOCAL_DEVICE_HINT)
 
-    Card(
+    MiuixCard(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -113,12 +119,11 @@ fun SessionCard(
                         },
                     )
                 },
-        shape = RoundedCornerShape(12.dp),
+        cornerRadius = 12.dp,
         colors =
-            CardDefaults.cardColors(
-                containerColor = cardColor,
+            MiuixCardDefaults.defaultColors(
+                color = cardColor,
             ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         Box(
             modifier =
@@ -134,13 +139,13 @@ fun SessionCard(
                 Icon(
                     imageVector = Icons.Default.Android,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = cardContentColor,
                     modifier = Modifier.size(24.dp),
                 )
                 Text(
                     text = session.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    color = cardContentColor,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -155,14 +160,15 @@ fun SessionCard(
                 SessionGameModeBadge(
                     modifier = Modifier.align(Alignment.CenterStart),
                     label = txtGameModeBadge,
+                    contentColor = cardContentColor,
                 )
             }
 
             Text(
-                text = if (isConnected) txtConnected else txtClickToConnect,
+                text = if (session.isLocalDevice) txtLocalDeviceHint else if (isConnected) txtConnected else txtClickToConnect,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.align(Alignment.BottomStart),
-                color = Color.White.copy(alpha = 0.9f),
+                color = cardMutedContentColor,
             )
 
             if (sessionData != null) {
@@ -177,14 +183,14 @@ fun SessionCard(
                     if (isResettingConnection) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = cardMutedContentColor,
                             strokeWidth = 2.dp,
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = txtResetConnection,
-                            tint = Color.White.copy(alpha = if (connectionResetEnabled) 0.9f else 0.4f),
+                            tint = cardContentColor.copy(alpha = if (connectionResetEnabled) 0.9f else 0.4f),
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -224,27 +230,31 @@ fun SessionCard(
                                 onEdit()
                             },
                         )
-                        IOSStyledDropdownMenuItem(
-                            text = txtCopySession,
-                            onClick = {
-                                showMenu = false
-                                onCopy(sessionData)
-                            },
-                        )
-                        IOSStyledDropdownMenuItem(
-                            text = txtCopyUrl,
-                            onClick = {
-                                showMenu = false
-                                onCopyUrl(sessionData)
-                            },
-                        )
+                        if (!session.isLocalDevice) {
+                            IOSStyledDropdownMenuItem(
+                                text = txtCopySession,
+                                onClick = {
+                                    showMenu = false
+                                    onCopy(sessionData)
+                                },
+                            )
+                        }
+                        if (!session.isLocalDevice) {
+                            IOSStyledDropdownMenuItem(
+                                text = txtCopyUrl,
+                                onClick = {
+                                    showMenu = false
+                                    onCopyUrl(sessionData)
+                                },
+                            )
+                        }
                         IOSStyledDropdownMenuItem(
                             text = txtDeleteSession,
                             onClick = {
                                 showMenu = false
                                 onDelete()
                             },
-                            textColor = MaterialTheme.colorScheme.error,
+                            textColor = AppColors.error,
                         )
                     }
                 }
@@ -256,12 +266,14 @@ fun SessionCard(
 @Composable
 private fun SessionGameModeBadge(
     label: String,
+    contentColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
-        color = Color.White.copy(alpha = 0.22f),
+        color = contentColor.copy(alpha = 0.22f),
+        contentColor = contentColor,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -271,12 +283,12 @@ private fun SessionGameModeBadge(
             Icon(
                 imageVector = Icons.Default.SportsEsports,
                 contentDescription = null,
-                tint = Color.White,
+                tint = contentColor,
                 modifier = Modifier.size(14.dp),
             )
             Text(
                 text = label,
-                color = Color.White,
+                color = contentColor,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -363,6 +375,9 @@ fun getCardColorByIndex(index: Int): Color {
         )
     return colors[index % colors.size]
 }
+
+fun cardForegroundColor(background: Color): Color =
+    if (background.luminance() > 0.5f) Color(0xFF1C1C1E) else Color.White
 
 @Composable
 fun EmptySessionsView() {

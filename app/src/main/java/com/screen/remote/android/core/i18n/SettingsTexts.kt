@@ -36,7 +36,7 @@ object SettingsTexts {
     val SETTINGS_ALLOW_SCREEN_CAPTURE = TextPair("允许录屏", "Allow Screen Capture")
     val SETTINGS_PERFORMANCE_STATS = TextPair("显示帧率与网络速率", "Show FPS & Network Rates")
     val SETTINGS_MANAGE_ADB_KEYS = TextPair("管理 ADB 密钥", "Manage ADB Keys")
-    val SETTINGS_DEVICE_PAIRING = TextPair("使用配对码进行 ADB 配对", "ADB Pairing with Pairing Code")
+    val SETTINGS_DEVICE_PAIRING = TextPair("使用配对码进行 ADB 配对", "Pair via Pairing Code")
     val SETTINGS_ENABLE_LOG = TextPair("启用日志记录", "Enable Logging")
     val SETTINGS_DEBUG_MODE = TextPair("调试模式", "Debug Mode")
 
@@ -57,7 +57,7 @@ object SettingsTexts {
     val RESTORE_DATA = TextPair("导入数据", "Import Data")
     val BACKUP_INFO = TextPair("数据管理", "Data Management")
     val FILE_PICKER_UNAVAILABLE =
-        TextPair("没有可用的系统文件选择器", "No system file picker is available")
+        TextPair("没有可用的系统文件选择器", "No system file picker found")
 
     // 语言设置
     val LANGUAGE_TITLE = TextPair("语言", "Language")
@@ -76,21 +76,21 @@ object SettingsTexts {
     // 关于页面
     val ABOUT_BASED_ON = TextPair("基于 Scrcpy", "Based on Scrcpy")
     val ABOUT_CHECK_UPDATE = TextPair("检查更新", "Check for updates")
-    val ABOUT_AUTO_CHECK_UPDATE = TextPair("自动检测更新", "Automatically check for updates")
+    val ABOUT_AUTO_CHECK_UPDATE = TextPair("自动检测更新", "Auto-check for updates")
     val ABOUT_UPDATE_AVAILABLE = TextPair("发现新版本", "Update available")
     val ABOUT_UPDATE_CURRENT_VERSION = TextPair("当前版本：%s", "Current version: %s")
     val ABOUT_UPDATE_LATEST_VERSION = TextPair("最新版本：%s", "Latest version: %s")
     val ABOUT_UPDATE_OPEN_RELEASES = TextPair("查看发布页", "View release")
-    val ABOUT_UPDATE_DOWNLOAD_INSTALL = TextPair("下载并安装", "Download and install")
+    val ABOUT_UPDATE_DOWNLOAD_INSTALL = TextPair("下载并安装", "Download & install")
     val ABOUT_UPDATE_DOWNLOADING = TextPair("正在下载 %s", "Downloading %s")
     val ABOUT_UPDATE_CANCEL_DOWNLOAD = TextPair("取消下载", "Cancel download")
     val ABOUT_UPDATE_NO_APK = TextPair("没有适用于当前设备的安装包", "No compatible APK is available")
-    val ABOUT_UPDATE_DOWNLOAD_FAILED = TextPair("下载更新失败，请稍后重试", "Update download failed. Please try again")
+    val ABOUT_UPDATE_DOWNLOAD_FAILED = TextPair("下载更新失败，请稍后重试", "Download failed. Please retry")
     val ABOUT_UPDATE_INSTALL_PERMISSION =
-        TextPair("请允许 Screen Remote 安装应用后重试", "Allow Screen Remote to install apps, then try again")
+        TextPair("请允许 Screen Remote 安装应用后重试", "Grant install permission, then retry")
     val ABOUT_UPDATE_SKIP = TextPair("跳过", "Skip")
     val ABOUT_UPDATE_LATEST = TextPair("当前已是最新版本", "You're up to date")
-    val ABOUT_UPDATE_FAILED = TextPair("检查更新失败，请稍后重试", "Update check failed. Please try again later")
+    val ABOUT_UPDATE_FAILED = TextPair("检查更新失败，请稍后重试", "Update check failed. Try again later")
     val ABOUT_TELEMETRY = TextPair("遥测诊断", "Telemetry diagnostics")
     val ABOUT_TELEMETRY_HELP =
         TextPair(
@@ -105,11 +105,11 @@ object SettingsTexts {
         )
     val ABOUT_TELEMETRY_ENABLE = TextPair("同意并开启", "Agree and enable")
     val ABOUT_TELEMETRY_CANCEL = TextPair("取消", "Cancel")
-    val ABOUT_TELEMETRY_UPLOAD = TextPair("立即上传今日日志和昨日日志", "Upload today's and yesterday's logs now")
-    val ABOUT_TELEMETRY_UPLOAD_SUCCESS = TextPair("日志上传完成", "Log upload completed")
+    val ABOUT_TELEMETRY_UPLOAD = TextPair("立即上传今日日志和昨日日志", "Upload recent logs now")
+    val ABOUT_TELEMETRY_UPLOAD_SUCCESS = TextPair("日志上传完成", "Logs uploaded")
     val ABOUT_TELEMETRY_UPLOAD_PARTIAL = TextPair("部分日志上传失败", "Some logs failed to upload")
     val ABOUT_TELEMETRY_UPLOAD_EMPTY =
-        TextPair("今日和昨日没有可上传的日志", "No logs are available for today or yesterday")
+        TextPair("今日和昨日没有可上传的日志", "No recent logs to upload")
     val ABOUT_DESCRIPTION =
         TextPair(
             "Screen Remote 是一款基于 ADB 协议的远程桌面工具，通常用于连接具有公网 IP 地址的服务或同一局域网内的服务。",
@@ -129,7 +129,7 @@ object SettingsTexts {
     val ABOUT_WECHAT_BUTTON = TextPair("微信 群组", "Wechat Group")
     val ABOUT_WECHAT_ID = TextPair("微信：XR_Sec", "Wechat: XR_Sec")
     val ABOUT_WECHAT_SAVE = TextPair("长按二维码保存到相册", "Long press to save the QR code")
-    val ABOUT_WECHAT_SAVED = TextPair("二维码已保存到相册", "QR code saved to gallery")
+    val ABOUT_WECHAT_SAVED = TextPair("二维码已保存到相册", "QR code saved")
     val ABOUT_WECHAT_SAVE_F = TextPair("保存二维码失败", "Failed to save QR code")
     val ABOUT_TELEGRAM_BUTTON = TextPair("Telegram 频道", "Telegram Channel")
     val ABOUT_PORTING_BUTTON = TextPair("Github：XRsec", "Github：XRSec")
@@ -232,4 +232,161 @@ object SettingsTexts {
             "从您选择的备份文件导入数据，恢复应用设置、会话、群组和 ADB 密钥。注意：导入将覆盖当前所有数据。",
             "Import previously exported backup file from Downloads folder to restore app settings, sessions, groups and ADB keys. Note: Import will overwrite all current data.",
         )
+
+    // 本机连接配置
+    val SETTINGS_LOCAL_ADB = TextPair("本机连接配置", "Local ADB Configuration")
+    val SETTINGS_LOCAL_ADB_HELP = TextPair(
+        "配置本机回环 ADB 连接、无线调试与自启动。",
+        "Configure loopback ADB, wireless debugging, and auto-start on this device.",
+    )
+    val LOCAL_ADB_TITLE = TextPair("本机连接配置", "Local ADB Configuration")
+    val LOCAL_ADB_STATUS_SECTION = TextPair("调试与系统权限", "Debugging & Permissions")
+    val LOCAL_ADB_DEV_SETTINGS = TextPair("开发者选项", "Developer Options")
+    val LOCAL_ADB_DEV_SETTINGS_HELP = TextPair("通过系统设置控制开发者选项启用状态", "Toggle system developer options")
+    val LOCAL_ADB_USB_DEBUG = TextPair("USB 调试", "USB Debugging")
+    val LOCAL_ADB_USB_DEBUG_HELP = TextPair("通过系统设置控制 USB 调试启用状态", "Toggle system USB debugging")
+    val LOCAL_ADB_WIFI_DEBUG = TextPair("无线调试", "Wireless Debugging")
+    val LOCAL_ADB_WIFI_DEBUG_HELP = TextPair("通过系统设置控制无线调试启用状态", "Toggle system wireless debugging")
+    val LOCAL_ADB_CONFIGURE = TextPair("配置", "Configure")
+    val LOCAL_ADB_PERMISSION_STATUS = TextPair("系统权限", "System Permission")
+    val LOCAL_ADB_PERMISSION_GRANTED = TextPair("已授权", "Granted")
+    val LOCAL_ADB_PERMISSION_DENIED = TextPair("未授权", "Not Granted")
+    val LOCAL_ADB_SERVICE_STATUS = TextPair("服务状态", "Service Status")
+    val LOCAL_ADB_SERVICE_RUNNING = TextPair("已启动", "Running")
+    val LOCAL_ADB_SERVICE_STOPPED = TextPair("未启动", "Stopped")
+    val LOCAL_ADB_MISSING_PERMISSION = TextPair(
+        "缺少系统权限，无法切换",
+        "Missing permission; cannot toggle",
+    )
+    val LOCAL_ADB_MISSING_PERMISSION_REDIRECT = TextPair(
+        "缺少系统权限，2 秒后为您跳转至无线调试设置...",
+        "Missing permission. Opening Wireless Debugging in 2s...",
+    )
+    val LOCAL_ADB_ONE_CLICK_GRANT = TextPair("读写设置权限", "Write Secure Settings Permission")
+    val LOCAL_ADB_ONE_CLICK_GRANT_HELP = TextPair(
+        "通过本地回环 ADB 连接并授予系统权限",
+        "Connect via local loopback ADB and grant system permission",
+    )
+    val LOCAL_ADB_PORT_SECTION = TextPair("端口与自动化", "Port & Automation")
+    val LOCAL_ADB_ACTIVE_PORT = TextPair("当前无线调试端口", "Active Debug Port")
+    val LOCAL_ADB_ACTIVE_PORT_HELP = TextPair(
+        "系统当前监听的无线调试端口，自动探测回环与 mDNS 服务；点击可重新探测",
+        "Active wireless debugging port discovered via loopback or mDNS; tap to re-detect",
+    )
+    val LOCAL_ADB_PORT_DETECTING = TextPair("正在探测...", "Detecting...")
+    val LOCAL_ADB_PORT_DETECTED = TextPair("已检测到: %d", "Detected: %d")
+    val LOCAL_ADB_PORT_READY = TextPair("%d (已就绪)", "%d (Ready)")
+    val LOCAL_ADB_PORT_NOT_DETECTED = TextPair("未检测到 (点击刷新)", "Not detected (Tap to refresh)")
+    val LOCAL_ADB_PORT_NOT_DETECTED_PROMPT = TextPair(
+        "未检测到可用调试端口，请先开启无线调试或稍后重试",
+        "No active port found. Enable wireless debugging first.",
+    )
+    val LOCAL_ADB_PORT_INVALID = TextPair(
+        "请输入 1024-65535 之间的有效端口号",
+        "Enter a valid port (1024–65535)",
+    )
+    val LOCAL_ADB_TARGET_FIXED_PORT = TextPair("固定端口", "Fixed Port")
+    val LOCAL_ADB_TARGET_FIXED_PORT_HELP = TextPair(
+        "期望固定的端口，默认 5555",
+        "Port to fix ADB daemon onto, default 5555",
+    )
+    val LOCAL_ADB_FIXED_PORT = TextPair("固定调试端口", "Fixed Debug Port")
+    val LOCAL_ADB_FIXED_PORT_HELP = TextPair("默认 5555 端口，支持通过 ADB setprop 固定", "Default 5555, fixed via ADB setprop")
+    val LOCAL_ADB_APPLY_PORT = TextPair("应用端口设置", "Apply Port Setting")
+    val LOCAL_ADB_APPLY_PORT_SUCCESS = TextPair("端口设置成功", "Port configured")
+    val LOCAL_ADB_APPLY_PORT_FAILED = TextPair("设置失败: %s", "Failed to configure port: %s")
+    val LOCAL_ADB_TOGGLE_FAILED = TextPair("切换失败: %s", "Failed to toggle: %s")
+    val LOCAL_ADB_GRANT_SUCCESS = TextPair("授权成功", "Permission granted")
+    val LOCAL_ADB_GRANT_FAILED = TextPair("授权失败: %s", "Failed to grant permission: %s")
+    val LOCAL_ADB_SYSTEM_WIFI_SETTINGS = TextPair("系统无线调试设置", "System Wireless Debugging Settings")
+    val LOCAL_ADB_SYSTEM_WIFI_SETTINGS_HELP = TextPair(
+        "跳转至系统设置开启或配对无线调试",
+        "Open system settings to enable or pair wireless debugging",
+    )
+    val LOCAL_ADB_AUTO_CONFIGURE = TextPair("应用启动时自动配置", "Auto-configure on App Launch")
+    val LOCAL_ADB_AUTO_CONFIGURE_HELP =
+        TextPair(
+            "应用启动时自动配置无线调试与固定端口，并自动保持 ADB 授权不过期",
+            "Automatically configures wireless debugging and fixed port on app launch, and maintains persistent ADB authorization",
+        )
+    val LOCAL_ADB_LISTEN_WIFI_STATE = TextPair("监听 WiFi 状态", "Listen to Wi-Fi State")
+    val LOCAL_ADB_LISTEN_WIFI_STATE_HELP =
+        TextPair(
+            "当 WiFi 连接或网络变动时，自动探测并恢复无线调试端口监听",
+            "Automatically detects and restores wireless debugging port when Wi-Fi connects or changes",
+        )
+    val LOCAL_ADB_SYSTEM_AUTO_START = TextPair("系统自启动管理", "System Auto-start Management")
+    val LOCAL_ADB_SYSTEM_AUTO_START_HELP = TextPair(
+        "跳转至系统自启动白名单管理（支持小米、华为、OPPO、vivo 等）",
+        "Open OEM system auto-start whitelist settings (Xiaomi, Huawei, OPPO, vivo, etc.)",
+    )
+    val LOCAL_ADB_GO_TO_SETTINGS = TextPair("前往设置", "Go to Settings")
+    val LOCAL_ADB_AUTO_START = LOCAL_ADB_SYSTEM_AUTO_START
+    val LOCAL_ADB_AUTO_START_HELP = LOCAL_ADB_SYSTEM_AUTO_START_HELP
+    val LOCAL_ADB_BOOT_START = TextPair("软件开机自启动", "App Boot Auto-Start")
+    val LOCAL_ADB_BOOT_START_HELP = TextPair(
+        "手机开机且连接 WiFi 时自动启动软件本体",
+        "Automatically starts the app on boot when connected to Wi-Fi",
+    )
+    val LOCAL_ADB_DEV_SETTINGS_DISABLED_WARNING = TextPair(
+        "开发者设置已关闭：每次重启无线调试可能会导致“停用 ADB 授权超时”重置，进而导致 ADB 授权失效",
+        "Developer options are disabled. Restarting wireless debugging may reset the auth timeout, causing ADB authorizations to expire.",
+    )
+    val LOCAL_ADB_BATTERY_SECTION = TextPair("后台运行保障", "Background Execution")
+    val LOCAL_ADB_DISABLE_AUTH_TIMEOUT = TextPair("停用 ADB 授权超时", "Disable ADB Auth Timeout")
+    val LOCAL_ADB_DISABLE_AUTH_TIMEOUT_HELP = TextPair(
+        "将授权有效期设为永久，防止系统在 7 天后自动吊销 ADB 授权密钥",
+        "Keeps authorization permanent, preventing 7-day automatic revocation",
+    )
+    val LOCAL_ADB_BATTERY_OPTIMIZATION = TextPair("忽略电池优化", "Ignore Battery Optimizations")
+    val LOCAL_ADB_BATTERY_OPTIMIZATION_HELP = TextPair(
+        "加入白名单以防系统杀死后台常驻。若厂商系统显示‘智能控制’，建议点击「配置」设为「允许高耗电」",
+        "Whitelist app to prevent background kill. If system displays 'Smart Control', tap 'Config' to set 'Allow High Power Usage'",
+    )
+    val LOCAL_ADB_BATTERY_OPTIMIZED = TextPair("未忽略", "Restricted")
+    val LOCAL_ADB_BATTERY_UNRESTRICTED = TextPair("已无限制", "Unrestricted")
+    val LOCAL_ADB_BATTERY_REVOKED_SUCCESS = TextPair(
+        "已通过 ADB/Root 恢复电池优化",
+        "Battery optimization restored via ADB/Root",
+    )
+    val LOCAL_ADB_BATTERY_RESTORE_PROMPT = TextPair(
+        "未检测到 ADB/Root 权限，正在为您打开系统电池设置...",
+        "No ADB/Root permission; opening system battery settings...",
+    )
+    val LOCAL_ADB_SESSION_SECTION = TextPair("会话管理", "Session Management")
+    val LOCAL_ADB_ADD_TO_SESSIONS = TextPair("添加本机到会话列表", "Add Local Device to Sessions")
+    val LOCAL_ADB_ADD_TO_SESSIONS_SUCCESS = TextPair("已添加本机到会话列表", "Local device added")
+    val LOCAL_ADB_ALREADY_IN_SESSIONS = TextPair("本机已在会话列表中", "Local device already in list")
+
+    val LOCAL_ADB_ROOT_SECTION = TextPair("Root 与高级辅助", "Root & Advanced Helpers")
+    val LOCAL_ADB_USE_ROOT = TextPair("使用 Root 辅助", "Use Root Helper")
+    val LOCAL_ADB_USE_ROOT_HELP = TextPair(
+        "勾选后将优先使用 Root 权限极速固定端口与控制调试，未勾选或无 Root 时静默走 ADB",
+        "Prefer Root to fix port and toggle debugging; falls back to ADB silently if disabled or unavailable",
+    )
+    val LOCAL_ADB_ROOT_NOT_AVAILABLE = TextPair("未检测到 Root 权限", "Root not available")
+    val LOCAL_ADB_ACCESSIBILITY_AUTH = TextPair("自动确认授权 (无障碍)", "Auto-Confirm Auth (Accessibility)")
+    val LOCAL_ADB_ACCESSIBILITY_AUTH_HELP = TextPair(
+        "通过无障碍服务自动勾选并确认本机调试授权弹窗；仅在勾选且触发连接时生效",
+        "Auto-accept debug authorization dialog via accessibility service; active only when enabled and connecting",
+    )
+    val LOCAL_ADB_ACCESSIBILITY_READY = TextPair("服务已就绪", "Service Ready")
+    val LOCAL_ADB_ACCESSIBILITY_DISABLED = TextPair("服务未开启", "Service disabled")
+    val LOCAL_ADB_ACCESSIBILITY_PERMISSION = TextPair("无障碍服务权限", "Accessibility Service Permission")
+    val LOCAL_ADB_ACCESSIBILITY_PERMISSION_HELP = TextPair(
+        "用于自动识别并确认调试授权弹窗；支持 Root/ADB 一键激活或跳转系统设置开启",
+        "Used to auto-detect and confirm authorization dialogs; supports Root/ADB activation or system settings",
+    )
+    val LOCAL_ADB_ONE_CLICK_ACTIVATE = TextPair("一键激活", "Activate")
+    val LOCAL_ADB_OPEN_SETTINGS = TextPair("前往开启", "Go to Settings")
+    val LOCAL_ADB_ACTIVATE_SUCCESS = TextPair("无障碍服务已成功激活", "Accessibility service activated successfully")
+    val LOCAL_ADB_ACTIVATE_FAILED = TextPair("激活失败: %s", "Failed to activate: %s")
+    val LOCAL_ADB_ACCESSIBILITY_NOT_ENABLED_PROMPT = TextPair(
+        "无障碍服务未开启，请先完成授权",
+        "Accessibility service is not enabled. Please authorize it first.",
+    )
+    val LOCAL_ADB_ROOT_NOT_AVAILABLE_PROMPT = TextPair(
+        "未检测到设备 Root 权限，无法启用",
+        "Root permission not available; cannot enable",
+    )
 }

@@ -74,6 +74,20 @@
             android:paddingBottom="3dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_toolbar_resolution" />
+
+        <ImageButton
+            android:id="@+id/btn_mirror_mode"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="3dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/floating_menu_mirror_mode"
+            android:paddingStart="5dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="5dp"
+            android:paddingBottom="3dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_toolbar_flip" />
     </LinearLayout>
 
     <LinearLayout

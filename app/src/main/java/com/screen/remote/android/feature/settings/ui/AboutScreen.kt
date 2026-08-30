@@ -34,16 +34,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,17 +57,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.screen.remote.android.R
+import com.screen.remote.android.core.common.AppColors
 import com.screen.remote.android.core.common.AppConstants
 import com.screen.remote.android.core.common.AppDimens
+import com.screen.remote.android.core.common.AppTextSizes
 import com.screen.remote.android.core.common.IosDesignTokens
 import com.screen.remote.android.core.data.datastore.PreferencesManager
 import com.screen.remote.android.core.designsystem.component.DialogPage
+import com.screen.remote.android.core.designsystem.component.HelpIcon
 import com.screen.remote.android.core.designsystem.component.IOSSwitch
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
+import com.screen.remote.android.core.domain.model.ThemeMode
 import com.screen.remote.android.core.i18n.CommonTexts
 import com.screen.remote.android.core.i18n.SettingsTexts
 import com.screen.remote.android.core.telemetry.TelemetryJournal
@@ -87,11 +87,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val RELEASES_URL = "https://github.com/XRSec/Screen-Remote/releases"
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(
+    themeMode: ThemeMode,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val updateChecker = remember { GitHubReleaseUpdateChecker() }
@@ -135,11 +143,12 @@ fun AboutScreen(onBack: () -> Unit) {
         telemetryEnabled = telemetryPreferences.stateFlow.first().enabled
     }
 
-    DialogPage(
-        title = SettingsTexts.SETTINGS_ABOUT.get(),
-        onDismiss = onBack,
-        enableScroll = true,
-    ) {
+    ScreenRemoteMiuixTheme(themeMode = themeMode) {
+        DialogPage(
+            title = SettingsTexts.SETTINGS_ABOUT.get(),
+            onDismiss = onBack,
+            enableScroll = true,
+        ) {
         // 版本信息
         Column(
             modifier =
@@ -170,14 +179,9 @@ fun AboutScreen(onBack: () -> Unit) {
         Spacer(modifier = Modifier.height(12.dp))
 
         // 应用说明卡片
-        Card(
+        MiuixCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+            cornerRadius = 12.dp,
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -211,37 +215,21 @@ fun AboutScreen(onBack: () -> Unit) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Card(
+        MiuixCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(AppDimens.cardCornerRadius),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+            cornerRadius = AppDimens.cardCornerRadius,
         ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(AppDimens.listItemHeight)
-                        .padding(horizontal = IosDesignTokens.standardHorizontalPadding),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = SettingsTexts.ABOUT_AUTO_CHECK_UPDATE.get(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(IosDesignTokens.compactInlineSpacing),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+            val currentAutoCheckUpdatesChange: (Boolean) -> Unit = { enabled ->
+                autoCheckUpdates = enabled
+                scope.launch {
+                    val settings = preferencesManager.settingsFlow.first()
+                    preferencesManager.updateSettings(settings.copy(autoCheckUpdates = enabled))
+                }
+            }
+            BasicComponent(
+                modifier = Modifier.height(AppDimens.listItemHeight),
+                insideMargin = PaddingValues(horizontal = IosDesignTokens.standardHorizontalPadding),
+                endActions = {
                     IconButton(
                         onClick = { checkForUpdate() },
                         enabled = !checkingUpdate,
@@ -256,7 +244,7 @@ fun AboutScreen(onBack: () -> Unit) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = SettingsTexts.ABOUT_CHECK_UPDATE.get(),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.size(IosDesignTokens.externalIconSize),
                             )
                         }
@@ -264,25 +252,44 @@ fun AboutScreen(onBack: () -> Unit) {
                     IOSSwitch(
                         checked = autoCheckUpdates == true,
                         enabled = autoCheckUpdates != null,
-                        onCheckedChange = { enabled ->
-                            autoCheckUpdates = enabled
-                            scope.launch {
-                                val settings = preferencesManager.settingsFlow.first()
-                                preferencesManager.updateSettings(settings.copy(autoCheckUpdates = enabled))
-                            }
-                        },
+                        onCheckedChange = currentAutoCheckUpdatesChange,
                     )
-                }
+                },
+                onClick = {
+                    if (autoCheckUpdates != null) {
+                        currentAutoCheckUpdatesChange(!(autoCheckUpdates == true))
+                    }
+                },
+                role = Role.Switch,
+                enabled = autoCheckUpdates != null,
+            ) {
+                Text(
+                    text = SettingsTexts.ABOUT_AUTO_CHECK_UPDATE.get(),
+                    fontSize = AppTextSizes.body,
+                    fontWeight = FontWeight.Normal,
+                    color = if (autoCheckUpdates != null) MiuixTheme.colorScheme.onBackground else MiuixTheme.colorScheme.disabledOnSurface,
+                )
             }
 
-            SettingsDivider()
+            MiuixHorizontalDivider(
+                modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
+                color = MiuixTheme.colorScheme.dividerLine,
+                thickness = 0.5.dp,
+            )
 
-            SettingsSwitch(
-                title = SettingsTexts.ABOUT_TELEMETRY.get(),
-                checked = telemetryEnabled == true,
-                enabled = telemetryEnabled != null,
-                helpText = SettingsTexts.ABOUT_TELEMETRY_HELP.get(),
-                trailingAction = {
+            val currentTelemetryChange: (Boolean) -> Unit = { enabled ->
+                if (enabled) {
+                    showTelemetryConsentDialog = true
+                } else {
+                    telemetryEnabled = false
+                    TelemetryJournal.setEnabled(false)
+                    scope.launch { telemetryPreferences.setEnabled(false) }
+                }
+            }
+            BasicComponent(
+                modifier = Modifier.height(AppDimens.listItemHeight),
+                insideMargin = PaddingValues(horizontal = IosDesignTokens.standardHorizontalPadding),
+                endActions = {
                     IconButton(
                         onClick = {
                             if (uploadingTelemetry) return@IconButton
@@ -320,162 +327,95 @@ fun AboutScreen(onBack: () -> Unit) {
                             Icon(
                                 imageVector = Icons.Default.CloudUpload,
                                 contentDescription = SettingsTexts.ABOUT_TELEMETRY_UPLOAD.get(),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.size(IosDesignTokens.trailingIconSize),
                             )
                         }
                     }
+                    IOSSwitch(
+                        checked = telemetryEnabled == true,
+                        enabled = telemetryEnabled != null,
+                        onCheckedChange = currentTelemetryChange,
+                    )
                 },
-                onCheckedChange = { enabled ->
-                    if (enabled) {
-                        showTelemetryConsentDialog = true
-                    } else {
-                        telemetryEnabled = false
-                        TelemetryJournal.setEnabled(false)
-                        scope.launch { telemetryPreferences.setEnabled(false) }
+                onClick = {
+                    if (telemetryEnabled != null) {
+                        currentTelemetryChange(!(telemetryEnabled == true))
                     }
                 },
-            )
+                role = Role.Switch,
+                enabled = telemetryEnabled != null,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(IosDesignTokens.compactInlineSpacing),
+                ) {
+                    Text(
+                        text = SettingsTexts.ABOUT_TELEMETRY.get(),
+                        fontSize = AppTextSizes.body,
+                        fontWeight = FontWeight.Normal,
+                        color = if (telemetryEnabled != null) MiuixTheme.colorScheme.onBackground else MiuixTheme.colorScheme.disabledOnSurface,
+                    )
+                    HelpIcon(helpText = SettingsTexts.ABOUT_TELEMETRY_HELP.get())
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         // 帮助与支持卡片
-        Card(
+        MiuixCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+            cornerRadius = 12.dp,
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(AppDimens.listItemHeight)
-                            .clickable { showWechatGroupDialog = true }
-                            .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = SettingsTexts.ABOUT_WECHAT_BUTTON.get(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                AboutLinkItem(
+                    title = SettingsTexts.ABOUT_WECHAT_BUTTON.get(),
+                    onClick = { showWechatGroupDialog = true },
+                )
 
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                HorizontalDivider(
+                MiuixHorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MiuixTheme.colorScheme.dividerLine,
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                 )
 
                 // Telegram 频道
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(AppDimens.listItemHeight)
-                            .clickable {
-                                val intent = Intent(Intent.ACTION_VIEW, AppConstants.TELEGRAM_CHANNEL.toUri())
-                                context.startActivity(intent)
-                            }
-                            .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = SettingsTexts.ABOUT_TELEGRAM_BUTTON.get(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        // color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = null,
-                        // tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                AboutLinkItem(
+                    title = SettingsTexts.ABOUT_TELEGRAM_BUTTON.get(),
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, AppConstants.TELEGRAM_CHANNEL.toUri())
+                        context.startActivity(intent)
+                    },
                 )
 
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(AppDimens.listItemHeight)
-                            .clickable { showDonateDialog = true }
-                            .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = SettingsTexts.ABOUT_DONATE_BUTTON.get(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                HorizontalDivider(
+                MiuixHorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MiuixTheme.colorScheme.dividerLine,
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                )
+
+                AboutLinkItem(
+                    title = SettingsTexts.ABOUT_DONATE_BUTTON.get(),
+                    onClick = { showDonateDialog = true },
+                )
+
+                MiuixHorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MiuixTheme.colorScheme.dividerLine,
+                    thickness = 0.5.dp,
                 )
 
                 // 链接
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(AppDimens.listItemHeight)
-                            .clickable {
-                                val intent = Intent(Intent.ACTION_VIEW, AppConstants.GITHUB_REPO.toUri())
-                                context.startActivity(intent)
-                            }
-                            .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = SettingsTexts.ABOUT_PORTING_BUTTON.get(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                AboutLinkItem(
+                    title = SettingsTexts.ABOUT_PORTING_BUTTON.get(),
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, AppConstants.GITHUB_REPO.toUri())
+                        context.startActivity(intent)
+                    },
+                )
             }
         }
 
@@ -492,8 +432,9 @@ fun AboutScreen(onBack: () -> Unit) {
         }
 
         if (showTelemetryConsentDialog) {
-            AlertDialog(
+            com.screen.remote.android.core.designsystem.component.IOSAlertDialog(
                 onDismissRequest = { showTelemetryConsentDialog = false },
+                containerColor = MiuixTheme.colorScheme.surface,
                 title = {
                     Text(SettingsTexts.ABOUT_TELEMETRY_CONSENT_TITLE.get())
                 },
@@ -501,21 +442,31 @@ fun AboutScreen(onBack: () -> Unit) {
                     Text(SettingsTexts.ABOUT_TELEMETRY_CONSENT.get())
                 },
                 confirmButton = {
-                    TextButton(
+                    top.yukonga.miuix.kmp.basic.TextButton(
+                        text = SettingsTexts.ABOUT_TELEMETRY_ENABLE.get(),
                         onClick = {
                             showTelemetryConsentDialog = false
                             telemetryEnabled = true
                             TelemetryJournal.setEnabled(true)
                             scope.launch { telemetryPreferences.setEnabled(true) }
                         },
-                    ) {
-                        Text(SettingsTexts.ABOUT_TELEMETRY_ENABLE.get())
-                    }
+                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                            color = androidx.compose.ui.graphics.Color.Transparent,
+                            disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                            textColor = MiuixTheme.colorScheme.primary,
+                        ),
+                    )
                 },
                 dismissButton = {
-                    TextButton(onClick = { showTelemetryConsentDialog = false }) {
-                        Text(SettingsTexts.ABOUT_TELEMETRY_CANCEL.get())
-                    }
+                    top.yukonga.miuix.kmp.basic.TextButton(
+                        text = SettingsTexts.ABOUT_TELEMETRY_CANCEL.get(),
+                        onClick = { showTelemetryConsentDialog = false },
+                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                            color = androidx.compose.ui.graphics.Color.Transparent,
+                            disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                            textColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        ),
+                    )
                 },
             )
         }
@@ -526,7 +477,36 @@ fun AboutScreen(onBack: () -> Unit) {
                 onDismiss = { availableUpdate = null },
             )
         }
+        }
     }
+}
+
+@Composable
+private fun AboutLinkItem(
+    title: String,
+    onClick: () -> Unit,
+) {
+    BasicComponent(
+        modifier = Modifier.height(AppDimens.listItemHeight),
+        insideMargin = PaddingValues(horizontal = IosDesignTokens.standardHorizontalPadding),
+        onClick = onClick,
+        content = {
+            Text(
+                text = title,
+                fontSize = AppTextSizes.body,
+                fontWeight = FontWeight.Normal,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        },
+        endActions = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        },
+    )
 }
 
 @Composable
@@ -586,33 +566,24 @@ internal fun UpdateAvailableDialog(
             }
     }
 
-    AlertDialog(
+    com.screen.remote.android.core.designsystem.component.IOSAlertDialog(
         onDismissRequest = {
             downloadJob?.cancel()
             onDismiss()
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        containerColor = MiuixTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth(AppDimens.WINDOW_WIDTH_SMALL_RATIO),
         title = {
             Text(
                 text = SettingsTexts.ABOUT_UPDATE_AVAILABLE.get(),
-                style = MaterialTheme.typography.titleMedium,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
             )
         },
         text = {
-            Card(
+            MiuixCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-                    ),
-                border =
-                    BorderStroke(
-                        width = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                cornerRadius = 8.dp,
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -623,9 +594,9 @@ internal fun UpdateAvailableDialog(
                         version = AppConstants.APP_VERSION,
                         highlight = false,
                     )
-                    HorizontalDivider(
+                    MiuixHorizontalDivider(
+                        color = MiuixTheme.colorScheme.dividerLine,
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                     )
                     UpdateVersionRow(
                         label = SettingsTexts.ABOUT_UPDATE_LATEST_VERSION.format(""),
@@ -636,47 +607,51 @@ internal fun UpdateAvailableDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                modifier = Modifier.height(36.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text =
+                    if (downloadJob != null) {
+                        SettingsTexts.ABOUT_UPDATE_DOWNLOADING.format(
+                            downloadProgress?.let { "$it%" } ?: "…",
+                        )
+                    } else {
+                        SettingsTexts.ABOUT_UPDATE_DOWNLOAD_INSTALL.get()
+                    },
                 enabled = downloadJob == null,
                 onClick = ::startDownload,
-            ) {
-                Text(
-                    text =
-                        if (downloadJob != null) {
-                            SettingsTexts.ABOUT_UPDATE_DOWNLOADING.format(
-                                downloadProgress?.let { "$it%" } ?: "…",
-                            )
-                        } else {
-                            SettingsTexts.ABOUT_UPDATE_DOWNLOAD_INSTALL.get()
-                        },
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
+                minHeight = 36.dp,
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor = MiuixTheme.colorScheme.primary,
+                ),
+            )
         },
         dismissButton = {
             Row {
                 if (downloadJob == null) {
-                    TextButton(
-                        modifier = Modifier.height(36.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    top.yukonga.miuix.kmp.basic.TextButton(
+                        text = SettingsTexts.ABOUT_UPDATE_SKIP.get(),
                         onClick = {
                             scope.launch {
                                 preferencesManager.markUpdateVersionSkipped(release.tagName)
                                 onDismiss()
                             }
                         },
-                    ) {
-                        Text(
-                            text = SettingsTexts.ABOUT_UPDATE_SKIP.get(),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
+                        minHeight = 36.dp,
+                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                            color = androidx.compose.ui.graphics.Color.Transparent,
+                            disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                            textColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        ),
+                    )
                 }
-                TextButton(
-                    modifier = Modifier.height(36.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text =
+                        if (downloadJob != null) {
+                            SettingsTexts.ABOUT_UPDATE_CANCEL_DOWNLOAD.get()
+                        } else {
+                            SettingsTexts.ABOUT_UPDATE_OPEN_RELEASES.get()
+                        },
                     onClick = {
                         if (downloadJob != null) {
                             downloadJob?.cancel()
@@ -686,20 +661,15 @@ internal fun UpdateAvailableDialog(
                             onDismiss()
                         }
                     },
-                ) {
-                    Text(
-                        text =
-                            if (downloadJob != null) {
-                                SettingsTexts.ABOUT_UPDATE_CANCEL_DOWNLOAD.get()
-                            } else {
-                                SettingsTexts.ABOUT_UPDATE_OPEN_RELEASES.get()
-                            },
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
+                    minHeight = 36.dp,
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                        color = androidx.compose.ui.graphics.Color.Transparent,
+                        disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                        textColor = MiuixTheme.colorScheme.primary,
+                    ),
+                )
             }
         },
-        containerColor = MaterialTheme.colorScheme.surface,
     )
 }
 
@@ -733,9 +703,9 @@ private fun DonateDialog(onDismiss: () -> Unit) {
     val trc20Address = "TMrGbcfyXT4cf49EULAoBfB5mfYNeAyxLj"
     val gateInviteCode = "ZKDRFFFF"
 
-    AlertDialog(
+    com.screen.remote.android.core.designsystem.component.IOSAlertDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        containerColor = MiuixTheme.colorScheme.surface,
         title = {
             Text(SettingsTexts.ABOUT_DONATE_TITLE.get())
         },
@@ -759,7 +729,7 @@ private fun DonateDialog(onDismiss: () -> Unit) {
 
                 Text(
                     text = SettingsTexts.ABOUT_DONATE_GATE_INFO.get(),
-                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 14.sp,
                     lineHeight = 22.sp,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -767,11 +737,16 @@ private fun DonateDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(CommonTexts.BUTTON_CLOSE.get())
-            }
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = CommonTexts.BUTTON_CLOSE.get(),
+                onClick = onDismiss,
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor = MiuixTheme.colorScheme.primary,
+                ),
+            )
         },
-        containerColor = MaterialTheme.colorScheme.surface,
     )
 }
 
@@ -784,19 +759,9 @@ private fun DonateInfoCard(
     val context = LocalContext.current
     val isLongValue = value.length > 16
 
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-            ),
-        border =
-            BorderStroke(
-                width = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        cornerRadius = 8.dp,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -849,9 +814,9 @@ private fun WechatGroupDialog(onDismiss: () -> Unit) {
             BitmapFactory.decodeResource(context.resources, R.drawable.wechat_qr)?.asImageBitmap()
         }
 
-    AlertDialog(
+    com.screen.remote.android.core.designsystem.component.IOSAlertDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        containerColor = MiuixTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth(AppDimens.WINDOW_WIDTH_RATIO),
         title = {
             Text(SettingsTexts.ABOUT_WECHAT_BUTTON.get())
@@ -867,7 +832,7 @@ private fun WechatGroupDialog(onDismiss: () -> Unit) {
             ) {
                 Text(
                     text = SettingsTexts.ABOUT_WECHAT_QR.get(),
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -897,14 +862,14 @@ private fun WechatGroupDialog(onDismiss: () -> Unit) {
 
                 Text(
                     text = SettingsTexts.ABOUT_WECHAT_SAVE.get(),
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
 
                 Text(
                     text = SettingsTexts.ABOUT_WECHAT_ID.get(),
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -912,11 +877,16 @@ private fun WechatGroupDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(CommonTexts.BUTTON_CLOSE.get())
-            }
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = CommonTexts.BUTTON_CLOSE.get(),
+                onClick = onDismiss,
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor = MiuixTheme.colorScheme.primary,
+                ),
+            )
         },
-        containerColor = MaterialTheme.colorScheme.surface,
     )
 }
 

@@ -57,7 +57,9 @@ fun setDecorFitsSystemWindows(
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         window.setDecorFitsSystemWindows(decorFitsSystemWindows)
     } else {
-        if (!decorFitsSystemWindows) {
+        if (decorFitsSystemWindows) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        } else {
             window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
         }
     }

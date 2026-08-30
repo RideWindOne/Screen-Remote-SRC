@@ -1,26 +1,13 @@
 package com.screen.remote.android.feature.settings.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.screen.remote.android.core.common.AppDimens
@@ -29,9 +16,14 @@ import com.screen.remote.android.core.common.manager.LanguageManager
 import com.screen.remote.android.core.common.manager.rememberText
 import com.screen.remote.android.core.designsystem.component.DialogPage
 import com.screen.remote.android.core.designsystem.component.SectionTitle
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
 import com.screen.remote.android.core.domain.model.AppLanguage
 import com.screen.remote.android.core.i18n.SettingsTexts
 import com.screen.remote.android.feature.session.viewmodel.MainViewModel
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.preference.RadioButtonLocation
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 
 @Composable
 fun LanguageScreen(
@@ -46,59 +38,54 @@ fun LanguageScreen(
     val txtChinese = rememberText(SettingsTexts.LANGUAGE_CHINESE)
     val txtEnglish = rememberText(SettingsTexts.LANGUAGE_ENGLISH)
 
-    DialogPage(
-        title = txtTitle,
-        onDismiss = onBack,
-    ) {
-        SectionTitle(txtSectionTitle)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(AppDimens.cardCornerRadius),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+    ScreenRemoteMiuixTheme(themeMode = settings.themeMode) {
+        DialogPage(
+            title = txtTitle,
+            onDismiss = onBack,
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                LanguageOption(
-                    title = txtAuto,
-                    isSelected = settings.language == AppLanguage.AUTO,
-                    onClick = {
-                        viewModel.updateSettings(settings.copy(language = AppLanguage.AUTO))
-                        LanguageManager.setLanguage(AppLanguage.AUTO)
-                    },
-                )
+            SectionTitle(txtSectionTitle)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = AppDimens.cardCornerRadius,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    LanguageOption(
+                        title = txtAuto,
+                        isSelected = settings.language == AppLanguage.AUTO,
+                        onClick = {
+                            viewModel.updateSettings(settings.copy(language = AppLanguage.AUTO))
+                            LanguageManager.setLanguage(AppLanguage.AUTO)
+                        },
+                    )
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = IosDesignTokens.dividerAlpha),
-                )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
+                        thickness = 0.5.dp,
+                    )
 
-                LanguageOption(
-                    title = txtChinese,
-                    isSelected = settings.language == AppLanguage.CHINESE,
-                    onClick = {
-                        viewModel.updateSettings(settings.copy(language = AppLanguage.CHINESE))
-                        LanguageManager.setLanguage(AppLanguage.CHINESE)
-                    },
-                )
+                    LanguageOption(
+                        title = txtChinese,
+                        isSelected = settings.language == AppLanguage.CHINESE,
+                        onClick = {
+                            viewModel.updateSettings(settings.copy(language = AppLanguage.CHINESE))
+                            LanguageManager.setLanguage(AppLanguage.CHINESE)
+                        },
+                    )
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = IosDesignTokens.dividerAlpha),
-                )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
+                        thickness = 0.5.dp,
+                    )
 
-                LanguageOption(
-                    title = txtEnglish,
-                    isSelected = settings.language == AppLanguage.ENGLISH,
-                    onClick = {
-                        viewModel.updateSettings(settings.copy(language = AppLanguage.ENGLISH))
-                        LanguageManager.setLanguage(AppLanguage.ENGLISH)
-                    },
-                )
+                    LanguageOption(
+                        title = txtEnglish,
+                        isSelected = settings.language == AppLanguage.ENGLISH,
+                        onClick = {
+                            viewModel.updateSettings(settings.copy(language = AppLanguage.ENGLISH))
+                            LanguageManager.setLanguage(AppLanguage.ENGLISH)
+                        },
+                    )
+                }
             }
         }
     }
@@ -110,29 +97,15 @@ private fun LanguageOption(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(
+    RadioButtonPreference(
+        title = title,
+        selected = isSelected,
+        onClick = onClick,
+        radioButtonLocation = RadioButtonLocation.End,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(AppDimens.themeOptionHeight)
-                .clickable(onClick = onClick)
-                .padding(horizontal = IosDesignTokens.standardHorizontalPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        if (isSelected) {
-            Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = "Selected",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+                .height(AppDimens.themeOptionHeight),
+        insideMargin = PaddingValues(horizontal = IosDesignTokens.standardHorizontalPadding),
+    )
 }

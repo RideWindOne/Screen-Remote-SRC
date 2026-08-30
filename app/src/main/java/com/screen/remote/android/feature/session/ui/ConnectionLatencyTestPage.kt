@@ -9,18 +9,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -57,13 +57,18 @@ fun ConnectionLatencyTestPage(
         onDismiss = onBack,
         leftButtonText = "返回",
         trailingContent = {
-            TextButton(
+            MiuixTextButton(
+                text = if (state.running) "停止" else "重新测试",
                 onClick = {
                     if (state.running) viewModel.stop() else viewModel.start(sessionData)
                 },
-            ) {
-                Text(if (state.running) "停止" else "重新测试")
-            }
+                colors =
+                    MiuixButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        textColor = MaterialTheme.colorScheme.primary,
+                    ),
+            )
         },
         enableScroll = true,
         verticalSpacing = 10.dp,
@@ -79,7 +84,8 @@ fun ConnectionLatencyTestPage(
         }
 
         if (state.allTestsCompleted()) {
-            TextButton(
+            MiuixTextButton(
+                text = SessionTexts.LATENCY_TEST_COPY_ALL.get(),
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(
@@ -95,18 +101,21 @@ fun ConnectionLatencyTestPage(
                     ).show()
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(SessionTexts.LATENCY_TEST_COPY_ALL.get())
-            }
+                colors =
+                    MiuixButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        textColor = MaterialTheme.colorScheme.primary,
+                    ),
+            )
         }
     }
 }
 
 @Composable
 private fun ConnectionLatencyEndpointCard(endpoint: ConnectionLatencyEndpointState) {
-    Card(
+    SessionManagementCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

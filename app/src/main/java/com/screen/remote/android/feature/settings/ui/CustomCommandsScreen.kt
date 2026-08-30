@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,9 +26,7 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,14 +46,23 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.screen.remote.android.core.common.AppDimens
 import com.screen.remote.android.core.common.constants.IosDesignTokens
 import com.screen.remote.android.core.designsystem.component.DialogPage
+import com.screen.remote.android.core.designsystem.component.HelpIcon
+import com.screen.remote.android.core.designsystem.component.SectionTitle
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
 import com.screen.remote.android.core.domain.model.AppSettings
 import com.screen.remote.android.core.domain.model.CustomShellCommand
 import com.screen.remote.android.core.i18n.CommonTexts
 import com.screen.remote.android.core.i18n.SettingsTexts
 import com.screen.remote.android.feature.session.ui.component.LabeledTextField
 import java.util.UUID
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val CustomCommandRowHeight = 72.dp
 
@@ -75,238 +84,286 @@ fun CustomCommandsScreen(
         onUpdateSettings(settings.copy(customShellCommands = updated))
     }
 
-    DialogPage(
-        title = SettingsTexts.SETTINGS_CUSTOM_COMMANDS.get(),
-        onDismiss = onBack,
-        showBackButton = true,
-        rightButtonText = CommonTexts.BUTTON_ADD.get(),
-        onRightButtonClick = {
-            editingCommand = null
-            showEditor = true
-        },
-        enableScroll = true,
-        scrollContentTopPadding = IosDesignTokens.dialogCompactHeaderSpacerHeight,
-        scrollContentBottomPadding = IosDesignTokens.dialogCompactBottomSpacerHeight,
-    ) {
-        SettingsCard(title = SettingsTexts.CUSTOM_COMMANDS_SECTION.get()) {
-            SettingsSwitch(
-                title = SettingsTexts.CUSTOM_COMMANDS_REPLACE_DEFAULTS.get(),
-                checked = settings.replaceDefaultShellCommands,
-                helpText = SettingsTexts.CUSTOM_COMMANDS_REPLACE_DEFAULTS_HELP.get(),
-                onCheckedChange = { enabled ->
-                    onUpdateSettings(settings.copy(replaceDefaultShellCommands = enabled))
-                },
-            )
-        }
-
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(10.dp))
-
-        SettingsCard(title = SettingsTexts.CUSTOM_COMMANDS_LIST.get()) {
-            if (commands.isEmpty()) {
-                Text(
-                    text = SettingsTexts.CUSTOM_COMMANDS_EMPTY.get(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(IosDesignTokens.standardHorizontalPadding),
+    ScreenRemoteMiuixTheme(themeMode = settings.themeMode) {
+        DialogPage(
+            title = SettingsTexts.SETTINGS_CUSTOM_COMMANDS.get(),
+            onDismiss = onBack,
+            showBackButton = true,
+            rightButtonText = CommonTexts.BUTTON_ADD.get(),
+            onRightButtonClick = {
+                editingCommand = null
+                showEditor = true
+            },
+            enableScroll = true,
+            scrollContentTopPadding = IosDesignTokens.dialogCompactHeaderSpacerHeight,
+            scrollContentBottomPadding = IosDesignTokens.dialogCompactBottomSpacerHeight,
+        ) {
+            CustomCommandsCard(title = SettingsTexts.CUSTOM_COMMANDS_SECTION.get()) {
+                CustomCommandsSwitch(
+                    title = SettingsTexts.CUSTOM_COMMANDS_REPLACE_DEFAULTS.get(),
+                    checked = settings.replaceDefaultShellCommands,
+                    helpText = SettingsTexts.CUSTOM_COMMANDS_REPLACE_DEFAULTS_HELP.get(),
+                    onCheckedChange = { enabled ->
+                        onUpdateSettings(settings.copy(replaceDefaultShellCommands = enabled))
+                    },
                 )
-            } else {
-                LazyColumn(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 420.dp),
-                ) {
-                    itemsIndexed(
-                        items = commands,
-                        key = { _, command -> command.id },
-                    ) { index, command ->
-                        val isDragging = draggingId == command.id
-                        val settledDragOffset = remember(command.id) { Animatable(0f) }
-                        LaunchedEffect(isDragging, dragDistance) {
-                            if (isDragging) {
-                                settledDragOffset.snapTo(dragDistance)
-                            } else if (settledDragOffset.value != 0f) {
-                                settledDragOffset.animateTo(
-                                    targetValue = 0f,
-                                    animationSpec =
-                                        spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMedium,
-                                        ),
-                                )
-                            }
-                        }
+            }
 
-                        Column(
-                            modifier =
-                                Modifier
-                                    .animateItem(
-                                        fadeInSpec = null,
-                                        placementSpec =
-                                            if (isDragging) {
-                                                null
-                                            } else {
-                                                spring(
-                                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                                    stiffness = Spring.StiffnessMediumLow,
-                                                )
-                                            },
-                                        fadeOutSpec = null,
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(10.dp))
+
+            CustomCommandsCard(title = SettingsTexts.CUSTOM_COMMANDS_LIST.get()) {
+                if (commands.isEmpty()) {
+                    Text(
+                        text = SettingsTexts.CUSTOM_COMMANDS_EMPTY.get(),
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(IosDesignTokens.standardHorizontalPadding),
+                    )
+                } else {
+                    LazyColumn(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 420.dp),
+                    ) {
+                        itemsIndexed(
+                            items = commands,
+                            key = { _, command -> command.id },
+                        ) { index, command ->
+                            val isDragging = draggingId == command.id
+                            val settledDragOffset = remember(command.id) { Animatable(0f) }
+                            LaunchedEffect(isDragging, dragDistance) {
+                                if (isDragging) {
+                                    settledDragOffset.snapTo(dragDistance)
+                                } else if (settledDragOffset.value != 0f) {
+                                    settledDragOffset.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec =
+                                            spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMedium,
+                                            ),
                                     )
-                                    .zIndex(if (isDragging) 1f else 0f)
-                                    .graphicsLayer {
-                                        translationY =
-                                            if (isDragging) {
-                                                dragDistance
-                                            } else {
-                                                settledDragOffset.value
-                                            }
-                                        scaleX = if (isDragging) 1.01f else 1f
-                                        scaleY = if (isDragging) 1.01f else 1f
-                                    },
-                        ) {
-                            if (index > 0) SettingsDivider()
-                            Row(
+                                }
+                            }
+
+                            Column(
                                 modifier =
                                     Modifier
-                                        .fillMaxWidth()
-                                        .height(CustomCommandRowHeight)
-                                        .padding(start = IosDesignTokens.standardHorizontalPadding, end = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    Text(
-                                        text = command.name,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = command.command,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = {
-                                        editingCommand = command
-                                        showEditor = true
-                                    },
-                                    modifier = Modifier.size(40.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = SettingsTexts.CUSTOM_COMMAND_EDIT.get(),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = { saveCommands(commands.filterNot { it.id == command.id }) },
-                                    modifier = Modifier.size(40.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.DeleteOutline,
-                                        contentDescription = SettingsTexts.CUSTOM_COMMAND_DELETE.get(),
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-
-                                Icon(
-                                    imageVector = Icons.Default.DragHandle,
-                                    contentDescription = null,
-                                    tint =
-                                        if (isDragging) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        .animateItem(
+                                            fadeInSpec = null,
+                                            placementSpec =
+                                                if (isDragging) {
+                                                    null
+                                                } else {
+                                                    spring(
+                                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                                        stiffness = Spring.StiffnessMediumLow,
+                                                    )
+                                                },
+                                            fadeOutSpec = null,
+                                        )
+                                        .zIndex(if (isDragging) 1f else 0f)
+                                        .graphicsLayer {
+                                            translationY =
+                                                if (isDragging) {
+                                                    dragDistance
+                                                } else {
+                                                    settledDragOffset.value
+                                                }
+                                            scaleX = if (isDragging) 1.01f else 1f
+                                            scaleY = if (isDragging) 1.01f else 1f
                                         },
+                            ) {
+                                if (index > 0) CustomCommandsDivider()
+                                Row(
                                     modifier =
                                         Modifier
-                                            .size(40.dp)
-                                            .pointerInput(command.id) {
-                                                detectDragGesturesAfterLongPress(
-                                                    onDragStart = {
-                                                        draggingId = command.id
-                                                        dragDistance = 0f
-                                                    },
-                                                    onDragCancel = {
-                                                        draggingId = null
-                                                        dragDistance = 0f
-                                                    },
-                                                    onDragEnd = {
-                                                        draggingId = null
-                                                        dragDistance = 0f
-                                                        onUpdateSettings(settings.copy(customShellCommands = commands))
-                                                    },
-                                                    onDrag = { change, amount ->
-                                                        change.consume()
-                                                        dragDistance += amount.y
-                                                        val currentIndex = commands.indexOfFirst { it.id == command.id }
-                                                        val swapThreshold = rowHeightPx / 2f
-                                                        val targetIndex =
-                                                            when {
-                                                                dragDistance >= swapThreshold && currentIndex < commands.lastIndex -> currentIndex + 1
-                                                                dragDistance <= -swapThreshold && currentIndex > 0 -> currentIndex - 1
-                                                                else -> currentIndex
+                                            .fillMaxWidth()
+                                            .height(CustomCommandRowHeight)
+                                            .padding(start = IosDesignTokens.standardHorizontalPadding, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        Text(
+                                            text = command.name,
+                                            style = MiuixTheme.textStyles.headline1,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = command.command,
+                                            style = MiuixTheme.textStyles.body2.copy(fontFamily = FontFamily.Monospace),
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+
+                                    IconButton(
+                                        onClick = {
+                                            editingCommand = command
+                                            showEditor = true
+                                        },
+                                        modifier = Modifier.size(40.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = SettingsTexts.CUSTOM_COMMAND_EDIT.get(),
+                                            tint = MiuixTheme.colorScheme.primary,
+                                        )
+                                    }
+
+                                    IconButton(
+                                        onClick = { saveCommands(commands.filterNot { it.id == command.id }) },
+                                        modifier = Modifier.size(40.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = SettingsTexts.CUSTOM_COMMAND_DELETE.get(),
+                                            tint = MiuixTheme.colorScheme.error,
+                                        )
+                                    }
+
+                                    Icon(
+                                        imageVector = Icons.Default.DragHandle,
+                                        contentDescription = null,
+                                        tint =
+                                            if (isDragging) {
+                                                MiuixTheme.colorScheme.primary
+                                            } else {
+                                                MiuixTheme.colorScheme.onSurfaceVariantActions
+                                            },
+                                        modifier =
+                                            Modifier
+                                                .size(40.dp)
+                                                .pointerInput(command.id) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = {
+                                                            draggingId = command.id
+                                                            dragDistance = 0f
+                                                        },
+                                                        onDragCancel = {
+                                                            draggingId = null
+                                                            dragDistance = 0f
+                                                        },
+                                                        onDragEnd = {
+                                                            draggingId = null
+                                                            dragDistance = 0f
+                                                            onUpdateSettings(settings.copy(customShellCommands = commands))
+                                                        },
+                                                        onDrag = { change, amount ->
+                                                            change.consume()
+                                                            dragDistance += amount.y
+                                                            val currentIndex = commands.indexOfFirst { it.id == command.id }
+                                                            val swapThreshold = rowHeightPx / 2f
+                                                            val targetIndex =
+                                                                when {
+                                                                    dragDistance >= swapThreshold && currentIndex < commands.lastIndex -> currentIndex + 1
+                                                                    dragDistance <= -swapThreshold && currentIndex > 0 -> currentIndex - 1
+                                                                    else -> currentIndex
+                                                                }
+                                                            if (targetIndex != currentIndex && currentIndex >= 0) {
+                                                                commands = moveListItem(commands, currentIndex, targetIndex)
+                                                                dragDistance += if (targetIndex > currentIndex) -rowHeightPx else rowHeightPx
                                                             }
-                                                        if (targetIndex != currentIndex && currentIndex >= 0) {
-                                                            commands = moveListItem(commands, currentIndex, targetIndex)
-                                                            dragDistance += if (targetIndex > currentIndex) -rowHeightPx else rowHeightPx
-                                                        }
-                                                    },
-                                                )
-                                            }
-                                            .padding(8.dp),
-                                )
+                                                        },
+                                                    )
+                                                }
+                                                .padding(8.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
 
-    if (showEditor) {
-        key(editingCommand?.id ?: "new-command") {
-            CustomCommandEditorDialog(
-                command = editingCommand,
-                onDismiss = {
-                    showEditor = false
-                    editingCommand = null
-                },
-                onConfirm = { name, commandValue ->
-                    val editing = editingCommand
-                    val updated =
-                        if (editing == null) {
-                            commands +
-                                CustomShellCommand(
-                                    id = UUID.randomUUID().toString(),
-                                    name = name.trim(),
-                                    command = commandValue.trim(),
-                                )
-                        } else {
-                            commands.map { current ->
-                                if (current.id == editing.id) {
-                                    current.copy(name = name.trim(), command = commandValue.trim())
-                                } else {
-                                    current
+        if (showEditor) {
+            key(editingCommand?.id ?: "new-command") {
+                CustomCommandEditorDialog(
+                    command = editingCommand,
+                    onDismiss = {
+                        showEditor = false
+                        editingCommand = null
+                    },
+                    onConfirm = { name, commandValue ->
+                        val editing = editingCommand
+                        val updated =
+                            if (editing == null) {
+                                commands +
+                                    CustomShellCommand(
+                                        id = UUID.randomUUID().toString(),
+                                        name = name.trim(),
+                                        command = commandValue.trim(),
+                                    )
+                            } else {
+                                commands.map { current ->
+                                    if (current.id == editing.id) {
+                                        current.copy(name = name.trim(), command = commandValue.trim())
+                                    } else {
+                                        current
+                                    }
                                 }
                             }
-                        }
-                    saveCommands(updated)
-                    showEditor = false
-                    editingCommand = null
-                },
+                        saveCommands(updated)
+                        showEditor = false
+                        editingCommand = null
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomCommandsCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle(title)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = AppDimens.cardCornerRadius,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                content = content,
             )
         }
     }
+}
+
+@Composable
+private fun CustomCommandsSwitch(
+    title: String,
+    checked: Boolean,
+    helpText: String,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SwitchPreference(
+        title = title,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier.height(AppDimens.listItemHeight),
+        insideMargin = PaddingValues(horizontal = IosDesignTokens.standardHorizontalPadding),
+        endActions = {
+            HelpIcon(helpText = helpText)
+        },
+    )
+}
+
+@Composable
+private fun CustomCommandsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = IosDesignTokens.standardHorizontalPadding),
+        thickness = 0.5.dp,
+    )
 }
 
 internal fun <T> moveListItem(
@@ -344,14 +401,14 @@ private fun CustomCommandEditorDialog(
         rightButtonEnabled = name.isNotBlank() && commandValue.isNotBlank(),
         onRightButtonClick = { onConfirm(name, commandValue) },
     ) {
-        SettingsCard(title = title) {
+        CustomCommandsCard(title = title) {
             LabeledTextField(
                 label = SettingsTexts.CUSTOM_COMMAND_NAME.get(),
                 value = name,
                 onValueChange = { name = it },
                 placeholder = SettingsTexts.CUSTOM_COMMAND_NAME_PLACEHOLDER.get(),
             )
-            SettingsDivider()
+            CustomCommandsDivider()
             MultilineShellCommandField(
                 value = commandValue,
                 onValueChange = { commandValue = it },
@@ -379,13 +436,13 @@ private fun MultilineShellCommandField(
     ) {
         Text(
             text = SettingsTexts.CUSTOM_COMMAND_VALUE.get(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.headline1,
+            color = MiuixTheme.colorScheme.onBackground,
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(IosDesignTokens.compactCornerRadius),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            color = MiuixTheme.colorScheme.surfaceContainerHighest,
         ) {
             BasicTextField(
                 value = value,
@@ -396,11 +453,11 @@ private fun MultilineShellCommandField(
                         .heightIn(min = 96.dp, max = 180.dp)
                         .padding(12.dp),
                 textStyle =
-                    MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
+                    MiuixTheme.textStyles.body1.copy(
+                        color = MiuixTheme.colorScheme.onBackground,
                         fontFamily = FontFamily.Monospace,
                     ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                 singleLine = false,
                 minLines = 4,
                 maxLines = 8,
@@ -410,8 +467,8 @@ private fun MultilineShellCommandField(
                         if (value.isEmpty()) {
                             Text(
                                 text = placeholder,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                style = MiuixTheme.textStyles.body1.copy(fontFamily = FontFamily.Monospace),
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f),
                             )
                         }
                         innerTextField()

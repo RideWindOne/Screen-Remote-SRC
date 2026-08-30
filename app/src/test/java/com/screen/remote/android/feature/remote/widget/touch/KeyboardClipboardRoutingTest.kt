@@ -9,12 +9,14 @@ class KeyboardClipboardRoutingTest {
     fun `single basic ASCII character keeps low latency text injection`() {
         assertFalse(shouldUseClipboardPaste("a"))
         assertFalse(shouldUseClipboardPaste("!"))
+        assertFalse(shouldUseClipboardPaste(" "))
     }
 
     @Test
     fun `Chinese emoji special whitespace and multi-character paste use clipboard`() {
         assertTrue(shouldUseClipboardPaste("中"))
         assertTrue(shouldUseClipboardPaste("😀"))
+        assertTrue(shouldUseClipboardPaste("   "))
         assertTrue(shouldUseClipboardPaste("\n"))
         assertTrue(shouldUseClipboardPaste("a\tb"))
         assertTrue(shouldUseClipboardPaste("pasted text with 'quotes' & symbols"))

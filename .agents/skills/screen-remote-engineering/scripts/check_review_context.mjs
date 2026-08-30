@@ -18,7 +18,10 @@ function git(cwd, ...args) {
 function main() {
   const appRepo = path.resolve(git(process.cwd(), "rev-parse", "--show-toplevel"));
   const outer = path.dirname(appRepo);
-  const contextPath = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "codex-pre-push/review-context.json"));
+  const claudeContextPath = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "claude-pre-push/review-context.json"));
+  const piContextPath = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "pi-pre-push/review-context.json"));
+  const legacyContextPath = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "codex-pre-push/review-context.json"));
+  const contextPath = existsSync(claudeContextPath) ? claudeContextPath : existsSync(piContextPath) ? piContextPath : legacyContextPath;
   if (!existsSync(contextPath)) return 0;
 
   const raw = readFileSync(contextPath, "utf8").trim();
@@ -32,7 +35,7 @@ function main() {
   }
 
   console.error("commit 已暂停：上一次 pre-push Wiki 审读尚未成功收尾。");
-  if (context?.session_id) console.error(`Codex session：${context.session_id}`);
+  if (context?.session_id) console.error(`Claude session：${context.session_id}`);
   if (context?.base_sha && context?.local_sha) {
     console.error(`审读范围：${context.base_sha.slice(0, 12)}..${context.local_sha.slice(0, 12)}`);
   }

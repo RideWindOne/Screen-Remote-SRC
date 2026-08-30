@@ -63,8 +63,8 @@ val appVersionName = requireStringProperty("VERSION_NAME")
 val appVersionCodeInt = appVersionCode.toInt()
 val appDisplayVersion = "$appVersionName.$appVersionCode"
 val appId = "com.screen.remote.android"
-val scrcpyServerVersion = "4.1"
-val scrcpyServerSha256 = "deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae"
+val scrcpyServerVersion = "5.0.1"
+val scrcpyServerSha256 = "764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536"
 val telemetryBaseUrl =
     providers.gradleProperty("TELEMETRY_BASE_URL").orElse("").get()
         .replace("\\", "\\\\")
@@ -307,6 +307,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.window.size)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
     implementation(libs.androidx.dynamicanimation.ktx)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

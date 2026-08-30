@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,14 +25,10 @@ import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -46,16 +43,20 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.screen.remote.android.core.common.AppColors
 import com.screen.remote.android.core.common.AppDimens
+import com.screen.remote.android.core.common.constants.AppTextSizes
 import com.screen.remote.android.core.common.manager.rememberText
 import com.screen.remote.android.core.common.util.FilePickerHelper
-import com.screen.remote.android.core.designsystem.component.AppDivider
 import com.screen.remote.android.core.designsystem.component.DialogPage
-import com.screen.remote.android.core.designsystem.component.SectionCard
+import com.screen.remote.android.core.designsystem.component.SectionTitle
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
 import com.screen.remote.android.core.domain.model.AdbKeysInfo
+import com.screen.remote.android.core.domain.model.ThemeMode
 import com.screen.remote.android.core.i18n.AdbTexts
 import com.screen.remote.android.core.i18n.CommonTexts
 import com.screen.remote.android.feature.device.viewmodel.AdbKeysViewModel
@@ -63,12 +64,19 @@ import com.screen.remote.android.infrastructure.adb.connection.AdbConnectionMana
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.screen.remote.android.core.designsystem.component.IOSAlertDialog as AlertDialog
 
 @SuppressLint("ConfigurationScreenWidthHeight")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdbKeyManagementDialog(onDismiss: () -> Unit) {
+fun AdbKeyManagementDialog(
+    themeMode: ThemeMode,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val adbConnectionManager = remember(appContext) { AdbConnectionManager.getInstance(appContext) }
@@ -184,44 +192,46 @@ fun AdbKeyManagementDialog(onDismiss: () -> Unit) {
         refreshKeys()
     }
 
-    DialogPage(
-        title = texts.title,
-        onDismiss = onDismiss,
-        enableScroll = true,
-        horizontalPadding = 10.dp,
-        rightButtonText = texts.saveKeys,
-        onRightButtonClick = ::saveKeys,
-    ) {
-        AdbKeyManagementDialogContent(
-            state = state,
-            texts = texts,
-            privateKeyFocusRequester = privateKeyFocusRequester,
-            publicKeyFocusRequester = publicKeyFocusRequester,
-            onSaveKeys = ::saveKeys,
-            onImportKeys = { state.showImportHintDialog = true },
-            onExportKeys = { exportPrivateKeyLauncher.launch("adbkey") },
-            onGenerateKeys = { state.showGenerateDialog = true },
-        )
-    }
+    ScreenRemoteMiuixTheme(themeMode = themeMode) {
+        DialogPage(
+            title = texts.title,
+            onDismiss = onDismiss,
+            enableScroll = true,
+            horizontalPadding = 10.dp,
+            rightButtonText = texts.saveKeys,
+            onRightButtonClick = ::saveKeys,
+        ) {
+            AdbKeyManagementDialogContent(
+                state = state,
+                texts = texts,
+                privateKeyFocusRequester = privateKeyFocusRequester,
+                publicKeyFocusRequester = publicKeyFocusRequester,
+                onSaveKeys = ::saveKeys,
+                onImportKeys = { state.showImportHintDialog = true },
+                onExportKeys = { exportPrivateKeyLauncher.launch("adbkey") },
+                onGenerateKeys = { state.showGenerateDialog = true },
+            )
+        }
 
-    if (state.showGenerateDialog) {
-        GenerateKeyPairConfirmDialog(
-            onConfirm = {
-                state.showGenerateDialog = false
-                generateKeys()
-            },
-            onDismiss = { state.showGenerateDialog = false },
-        )
-    }
+        if (state.showGenerateDialog) {
+            GenerateKeyPairConfirmDialog(
+                onConfirm = {
+                    state.showGenerateDialog = false
+                    generateKeys()
+                },
+                onDismiss = { state.showGenerateDialog = false },
+            )
+        }
 
-    if (state.showImportHintDialog) {
-        ImportKeysHintDialog(
-            onConfirm = {
-                state.showImportHintDialog = false
-                importKeysLauncher.launch(arrayOf("*/*"))
-            },
-            onDismiss = { state.showImportHintDialog = false },
-        )
+        if (state.showImportHintDialog) {
+            ImportKeysHintDialog(
+                onConfirm = {
+                    state.showImportHintDialog = false
+                    importKeysLauncher.launch(arrayOf("*/*"))
+                },
+                onDismiss = { state.showImportHintDialog = false },
+            )
+        }
     }
 }
 
@@ -363,7 +373,7 @@ private fun AdbKeyInfoSection(
             label = texts.keyDir,
             value = state.adbKeysDir,
         )
-        AppDivider()
+        AdbKeyDivider()
         KeyEditItem(
             label = texts.privateKey,
             value = state.privateKeyEditable,
@@ -374,7 +384,7 @@ private fun AdbKeyInfoSection(
             txtHide = texts.hide,
             txtShow = texts.show,
         )
-        AppDivider()
+        AdbKeyDivider()
         KeyEditItem(
             label = texts.publicKey,
             value = state.publicKeyEditable,
@@ -402,19 +412,19 @@ private fun AdbKeyActionsSection(
             title = texts.saveKeys,
             onClick = onSaveKeys,
         )
-        AppDivider()
+        AdbKeyDivider()
         KeyActionItem(
             icon = Icons.Default.Download,
             title = texts.importKeys,
             onClick = onImportKeys,
         )
-        AppDivider()
+        AdbKeyDivider()
         KeyActionItem(
             icon = Icons.Default.Upload,
             title = texts.exportKeys,
             onClick = onExportKeys,
         )
-        AppDivider()
+        AdbKeyDivider()
         KeyActionItem(
             icon = Icons.Default.Key,
             title = texts.generateKeys,
@@ -439,14 +449,15 @@ private fun AdbKeyStatusSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            MiuixText(
                 text = status,
-                style = MaterialTheme.typography.bodyLarge,
+                fontSize = AppTextSizes.body,
+                fontWeight = FontWeight.Normal,
                 color =
                     if (isSuccess) {
-                        MaterialTheme.colorScheme.secondary
+                        AppColors.success
                     } else {
-                        MaterialTheme.colorScheme.error
+                        MiuixTheme.colorScheme.error
                     },
             )
         }
@@ -456,9 +467,29 @@ private fun AdbKeyStatusSection(
 @Composable
 private fun AdbKeySectionCard(
     title: String,
-    content: @Composable () -> Unit,
-) = SectionCard(title = title) {
-    content()
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle(title)
+        MiuixCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = AppDimens.cardCornerRadius,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdbKeyDivider() {
+    MiuixHorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        thickness = 0.5.dp,
+        color = MiuixTheme.colorScheme.dividerLine,
+    )
 }
 
 @Composable
@@ -480,14 +511,15 @@ private fun KeyActionItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp),
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Text(
+        MiuixText(
             text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = AppTextSizes.body,
+            fontWeight = FontWeight.Normal,
+            color = MiuixTheme.colorScheme.onBackground,
         )
     }
 }
@@ -503,16 +535,16 @@ private fun KeyInfoItem(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(
+        MiuixText(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
+        MiuixText(
             text = value,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 11.sp),
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.headline1.copy(fontSize = 11.sp),
+            color = MiuixTheme.colorScheme.onBackground,
         )
     }
 }
@@ -539,25 +571,25 @@ private fun KeyEditItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            MiuixText(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
+                MiuixText(
                     if (isVisible) txtHide else txtShow,
                     fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MiuixTheme.colorScheme.primary,
                 )
                 Icon(
                     if (isVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                     contentDescription = if (isVisible) txtHide else txtShow,
                     modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MiuixTheme.colorScheme.primary,
                 )
             }
         }
@@ -575,10 +607,10 @@ private fun KeyEditItem(
                             .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Text(
+                    MiuixText(
                         text = "••••••••••••••••••••••••••••••••••••••••",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.body2.copy(fontFamily = FontFamily.Monospace),
+                        color = MiuixTheme.colorScheme.onBackground,
                         maxLines = 1,
                     )
                 }
@@ -630,53 +662,59 @@ private fun GenerateKeyPairConfirmDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MiuixTheme.colorScheme.surface,
         icon = {
             Icon(
                 Icons.Default.Warning,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = com.screen.remote.android.core.common.AppColors.warning,
                 modifier = Modifier.size(48.dp),
             )
         },
         title = {
-            Text(txtTitle)
+            MiuixText(txtTitle)
         },
         text = {
             Column {
-                Text(
-                    txtDestructiveOp,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error,
+                MiuixText(
+                    text = txtDestructiveOp,
+                    style = MiuixTheme.textStyles.headline2,
+                    color = com.screen.remote.android.core.common.AppColors.warning,
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("• $txtCurrentKeysDeleted")
-                Text("• $txtDevicesLoseAuth")
+                MiuixText("• $txtCurrentKeysDeleted")
+                MiuixText("• $txtDevicesLoseAuth")
                 Spacer(Modifier.height(12.dp))
-                Text("• $txtNeedReauth")
-                Text("• $txtCannotUndo")
+                MiuixText("• $txtNeedReauth")
+                MiuixText("• $txtCannotUndo")
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    txtConfirmGenerate,
-                    style = MaterialTheme.typography.titleSmall,
+                MiuixText(
+                    text = txtConfirmGenerate,
+                    style = MiuixTheme.textStyles.headline2,
                 )
             }
         },
         confirmButton = {
-            Button(
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = txtConfirm,
                 onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                    ),
-            ) {
-                Text(txtConfirm)
-            }
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                    color = com.screen.remote.android.core.common.AppColors.warning,
+                    disabledColor = com.screen.remote.android.core.common.AppColors.warning.copy(alpha = 0.38f),
+                    textColor = androidx.compose.ui.graphics.Color.White,
+                ),
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(txtCancel)
-            }
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = txtCancel,
+                onClick = onDismiss,
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor = MiuixTheme.colorScheme.primary,
+                ),
+            )
         },
     )
 }
@@ -695,40 +733,52 @@ private fun ImportKeysHintDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MiuixTheme.colorScheme.surface,
         icon = {
             Icon(
                 Icons.Default.Info,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(48.dp),
             )
         },
         title = {
-            Text(txtTitle)
+            MiuixText(txtTitle)
         },
         text = {
             Column {
-                Text(
-                    txtHint1,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                MiuixText(
+                    text = txtHint1,
+                    style = MiuixTheme.textStyles.headline2,
+                    color = MiuixTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("• $txtHint2")
+                MiuixText("• $txtHint2")
                 Spacer(Modifier.height(8.dp))
-                Text("• $txtHint3")
+                MiuixText("• $txtHint3")
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm) {
-                Text(txtConfirm)
-            }
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = txtConfirm,
+                onClick = onConfirm,
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                    color = MiuixTheme.colorScheme.primary,
+                    disabledColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.38f),
+                    textColor = androidx.compose.ui.graphics.Color.White,
+                ),
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(txtCancel)
-            }
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = txtCancel,
+                onClick = onDismiss,
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor = MiuixTheme.colorScheme.primary,
+                ),
+            )
         },
     )
 }

@@ -9,14 +9,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.screen.remote.android.core.designsystem.component.IOSAlertDialog
+import top.yukonga.miuix.kmp.basic.Button as MiuixButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.screen.remote.android.core.common.util.normalizeEndpointHost
 import com.screen.remote.android.core.common.util.parseHostPort
@@ -44,7 +46,7 @@ fun AddDeviceDialog(
     val usbDevices by viewModel.usbDevices.collectAsState()
     val isUsbScanning by viewModel.usbScanningState.collectAsState()
 
-    AlertDialog(
+    IOSAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("添加设备") },
@@ -74,7 +76,7 @@ fun AddDeviceDialog(
                     singleLine = true,
                 )
 
-                Button(
+                MiuixButton(
                     onClick = { showUsbDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -109,7 +111,7 @@ fun AddDeviceDialog(
             }
         },
         confirmButton = {
-            Button(
+            MiuixButton(
                 onClick = {
                     val parsedEndpoint = parseHostPort(host)
                     val targetHost = normalizeEndpointHost(parsedEndpoint?.host ?: host)
@@ -122,9 +124,16 @@ fun AddDeviceDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消")
-            }
+            MiuixTextButton(
+                text = "取消",
+                onClick = onDismiss,
+                colors =
+                    MiuixButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+            )
         },
     )
 

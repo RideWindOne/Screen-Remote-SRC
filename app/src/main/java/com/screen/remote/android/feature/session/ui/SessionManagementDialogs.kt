@@ -31,7 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,11 +67,8 @@ private val ManagementActivationDialogContentMaxHeight = 320.dp
 
 @Composable
 internal fun SessionManagementDialogCard(content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(ManagementDialogCardCornerRadius),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
+    MiuixCard(
+        cornerRadius = ManagementDialogCardCornerRadius,
     ) {
         content()
     }
@@ -272,12 +272,16 @@ internal fun SessionManagementLocalAppPickerDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(visibleApps, key = { app -> app.packageName }) { app ->
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(app) },
-                            shape = RoundedCornerShape(ManagementDialogOptionCornerRadius),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                        MiuixCard(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelect(app) },
+                            cornerRadius = ManagementDialogOptionCornerRadius,
+                            colors =
+                                MiuixCardDefaults.defaultColors(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                ),
                         ) {
                             Column(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -495,9 +499,16 @@ internal fun SessionManagementScreenshotDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = onOpen) {
-                Text(ManagementTexts.Dialogs.OPEN.get())
-            }
+            MiuixTextButton(
+                text = ManagementTexts.Dialogs.OPEN.get(),
+                onClick = onOpen,
+                colors =
+                    MiuixButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        textColor = MaterialTheme.colorScheme.primary,
+                    ),
+            )
         }
     }
 }
@@ -652,6 +663,16 @@ internal fun SessionManagementActivationDialog(
 }
 
 @Composable
+private fun ManagementDialogOptionCard(
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    MiuixCard(
+        cornerRadius = ManagementDialogOptionCornerRadius,
+        content = content,
+    )
+}
+
+@Composable
 private fun SessionManagementActivationLoadingList() {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -660,12 +681,7 @@ private fun SessionManagementActivationLoadingList() {
         userScrollEnabled = false,
     ) {
         items(4) {
-            Surface(
-                shape = RoundedCornerShape(ManagementDialogOptionCornerRadius),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-                shadowElevation = 1.dp,
-            ) {
+            ManagementDialogOptionCard {
                 Row(
                     modifier =
                         Modifier
@@ -750,12 +766,7 @@ private fun SessionManagementActivationTargetRow(
     }
     val title = if (installed) presentation.title else target.label
 
-    Surface(
-        shape = RoundedCornerShape(ManagementDialogOptionCornerRadius),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-    ) {
+    ManagementDialogOptionCard {
         Row(
             modifier =
                 Modifier
@@ -810,12 +821,7 @@ private fun ManagementDialogOptionRow(
     onClick: () -> Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(ManagementDialogOptionCornerRadius),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-    ) {
+    ManagementDialogOptionCard {
         Row(
             modifier =
                 Modifier

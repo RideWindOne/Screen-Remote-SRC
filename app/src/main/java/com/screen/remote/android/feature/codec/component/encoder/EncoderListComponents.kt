@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +34,7 @@ import com.screen.remote.android.core.i18n.CodecTexts
 import com.screen.remote.android.core.i18n.SessionTexts
 import com.screen.remote.android.feature.codec.component.EncoderType
 import com.screen.remote.android.feature.session.ui.component.CompactTextField
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 /**
  * 编码器列表组件
@@ -52,10 +51,8 @@ fun DetectingCard(
     status: String,
     endpoint: String,
 ) {
-    Surface(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -80,16 +77,14 @@ fun DetectingCard(
  */
 @Composable
 fun ErrorCard(error: String) {
-    Surface(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
     ) {
         Text(
             text = error,
             modifier = Modifier.padding(16.dp),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onErrorContainer,
+            color = MaterialTheme.colorScheme.error,
         )
     }
 }
@@ -99,10 +94,8 @@ fun ErrorCard(error: String) {
  */
 @Composable
 fun EmptyCard(message: String) {
-    Surface(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Text(
             text = message,
@@ -193,10 +186,9 @@ fun EncoderListSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // 搜索框
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+            MiuixCard(
                 modifier = Modifier.weight(5f),
+                cornerRadius = AppDimens.cardCornerRadius,
             ) {
                 CompactTextField(
                     value = searchText,
@@ -208,11 +200,9 @@ fun EncoderListSection(
 
             // 筛选选项
             var showFilterMenu by remember { mutableStateOf(false) }
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier =
-                    Modifier.weight(1.5f),
+            MiuixCard(
+                modifier = Modifier.weight(1.5f),
+                cornerRadius = AppDimens.cardCornerRadius,
             ) {
                 Row(
                     modifier =
@@ -269,46 +259,41 @@ fun EncoderListSection(
             }
 
         if (filteredEncoders.isNotEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surface,
-            ) {
-                Column {
-                    filteredEncoders.forEachIndexed { index, encoder ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onEncoderSelected(encoder) }
-                                    .padding(horizontal = 10.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = encoder.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = encoder.mimeType,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            if (selectedEncoder == encoder.name && selectedEncoderCodec == encoder.codec) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
+            MiuixCard {
+                filteredEncoders.forEachIndexed { index, encoder ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onEncoderSelected(encoder) }
+                                .padding(horizontal = 10.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = encoder.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = encoder.mimeType,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                        if (index < filteredEncoders.size - 1) {
-                            AppDivider()
+                        if (selectedEncoder == encoder.name && selectedEncoderCodec == encoder.codec) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
+                    }
+                    if (index < filteredEncoders.size - 1) {
+                        AppDivider()
                     }
                 }
             }

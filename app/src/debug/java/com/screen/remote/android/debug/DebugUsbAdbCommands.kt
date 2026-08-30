@@ -230,6 +230,11 @@ internal object DebugUsbAdbCommands {
                 log("start_scrcpy: dispatched=true")
             }
 
+            DebugUsbAdbReceiver.COMMAND_DUMP_SEMANTICS -> {
+                DebugSemanticsExporter.dumpToLog()
+                log("dump_semantics: dispatched=true")
+            }
+
             else -> {
                 log("unknown command: $command")
             }

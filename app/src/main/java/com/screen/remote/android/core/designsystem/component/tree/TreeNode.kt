@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -148,10 +148,9 @@ fun TreeNodeItemForManagement(
         ) {
             Column {
                 node.children.forEach { childNode ->
-                    HorizontalDivider(
+                    MiuixHorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                     )
                     TreeNodeItemForManagement(
                         node = childNode,
@@ -280,10 +279,9 @@ fun TreeNodeItemForSelector(
         ) {
             Column {
                 node.children.forEach { childNode ->
-                    HorizontalDivider(
+                    MiuixHorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                     )
                     TreeNodeItemForSelector(
                         node = childNode,
@@ -381,10 +379,9 @@ fun TreeNodeItem(
         ) {
             Column {
                 node.children.forEach { childNode ->
-                    HorizontalDivider(
+                    MiuixHorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                     )
                     TreeNodeItem(
                         node = childNode,

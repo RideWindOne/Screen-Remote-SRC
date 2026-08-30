@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.screen.remote.android.core.designsystem.component.AppDivider
 import com.screen.remote.android.core.i18n.CodecTexts
 import com.screen.remote.android.feature.codec.model.CodecInfo
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 @Composable
 fun CodecListItem(
@@ -106,29 +106,24 @@ fun CodecList(
     testingCodec: String? = null,
     onTest: ((CodecInfo) -> Unit)? = null,
 ) {
-    Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            codecs.forEachIndexed { index, codec ->
-                CodecListItem(
-                    codec = codec,
-                    isSelected = selectedCodec == codec.name,
-                    onSelect = { onCodecSelect(codec) },
-                    showTestButton = showTestButton,
-                    isTesting = testingCodec == codec.name,
-                    onTest =
-                        if (onTest != null) {
-                            { onTest(codec) }
-                        } else {
-                            null
-                        },
-                    enabled = testingCodec == null,
-                )
-                if (index < codecs.size - 1) {
-                    AppDivider()
-                }
+    MiuixCard(modifier = Modifier.fillMaxWidth()) {
+        codecs.forEachIndexed { index, codec ->
+            CodecListItem(
+                codec = codec,
+                isSelected = selectedCodec == codec.name,
+                onSelect = { onCodecSelect(codec) },
+                showTestButton = showTestButton,
+                isTesting = testingCodec == codec.name,
+                onTest =
+                    if (onTest != null) {
+                        { onTest(codec) }
+                    } else {
+                        null
+                    },
+                enabled = testingCodec == null,
+            )
+            if (index < codecs.size - 1) {
+                AppDivider()
             }
         }
     }

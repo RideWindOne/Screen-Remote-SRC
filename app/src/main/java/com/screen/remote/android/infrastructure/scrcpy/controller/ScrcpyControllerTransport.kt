@@ -30,6 +30,7 @@ import java.io.EOFException
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 internal fun configureControlSocketForStreaming(socket: Socket) {
@@ -111,9 +112,19 @@ internal class ScrcpyControllerTransport(
     private val localPort: Int,
     private val onClipboardReceived: (String) -> Unit,
     private val issueTracker: SessionIssueTracker,
+    private val setControlThreadPriority: (Int) -> Unit = Process::setThreadPriority,
+    private val onControlSocketUnavailable: () -> Unit = {
+        LogManager.w(
+            LogTags.SCRCPY_CLIENT,
+            "Control Socket is not ready, message has been retained for retry",
+        )
+    },
 ) {
     private interface ControlMessage {
         fun encodeTo(buffer: ByteBuffer)
+
+        val shouldRetryIfSocketUnavailable: Boolean
+            get() = true
     }
 
     private data class TouchMessage(
@@ -137,6 +148,9 @@ internal class ScrcpyControllerTransport(
             buffer.putInt(0)
             buffer.putInt(0)
         }
+
+        override val shouldRetryIfSocketUnavailable: Boolean
+            get() = action != TouchAction.ACTION_MOVE
     }
 
     private data class KeyMessage(
@@ -177,6 +191,8 @@ internal class ScrcpyControllerTransport(
             buffer.put(ScrcpyProtocol.MSG_TYPE_INJECT_TEXT.toByte())
             buffer.putInt(0)
         }
+
+        override val shouldRetryIfSocketUnavailable: Boolean = false
     }
 
     private object RotateDeviceMessage : ControlMessage {
@@ -201,6 +217,39 @@ internal class ScrcpyControllerTransport(
             buffer.put(ScrcpyProtocol.MSG_TYPE_START_APP.toByte())
             buffer.put(nameBytes.size.toByte())
             buffer.put(nameBytes)
+        }
+    }
+
+    private data class ScrollMessage(
+        val x: Int,
+        val y: Int,
+        val screenWidth: Int,
+        val screenHeight: Int,
+        val hScroll: Float,
+        val vScroll: Float,
+        val buttons: Int = 0,
+    ) : ControlMessage {
+        override fun encodeTo(buffer: ByteBuffer) {
+            buffer.put(ScrcpyProtocol.MSG_TYPE_INJECT_SCROLL_EVENT.toByte())
+            buffer.putInt(x)
+            buffer.putInt(y)
+            buffer.putShort(screenWidth.toShort())
+            buffer.putShort(screenHeight.toShort())
+            buffer.putShort(encodeSignedFixedPoint16(hScroll / 16f))
+            buffer.putShort(encodeSignedFixedPoint16(vScroll / 16f))
+            buffer.putInt(buttons)
+        }
+
+        override val shouldRetryIfSocketUnavailable: Boolean
+            get() = false
+
+        private fun encodeSignedFixedPoint16(value: Float): Short {
+            val clamped = value.coerceIn(-1f, 1f)
+            return when {
+                clamped >= 1f -> 0x7fff.toShort()
+                clamped <= -1f -> (-0x8000).toShort()
+                else -> (clamped * 32768f).roundToInt().coerceIn(-0x8000, 0x7ffe).toShort()
+            }
         }
     }
 
@@ -229,6 +278,10 @@ internal class ScrcpyControllerTransport(
     private var keepaliveSentCount: Int = 0
     private val messageBuffer = ByteBuffer.allocate(MAX_BUFFERED_CONTROL_MESSAGE_SIZE)
     private val touchTiming = TouchTransportTiming()
+    @Volatile
+    private var waitingForControlSocket = false
+    @Volatile
+    private var loggedControlNotReady = false
 
     fun start(
         deviceId: String,
@@ -242,6 +295,8 @@ internal class ScrcpyControllerTransport(
 
         lastControlActivityAtMs = System.currentTimeMillis()
         keepaliveSentCount = 0
+        waitingForControlSocket = false
+        loggedControlNotReady = false
 
         senderJob =
             controlScope.launch {
@@ -297,6 +352,8 @@ internal class ScrcpyControllerTransport(
         outputSocket = null
         lastControlActivityAtMs = 0L
         keepaliveSentCount = 0
+        waitingForControlSocket = false
+        loggedControlNotReady = false
         touchTiming.clear()
         dControl(LogTags.SDL) { "The control message sending thread has been canceled" }
     }
@@ -357,6 +414,27 @@ internal class ScrcpyControllerTransport(
 
     fun enqueueRotateDevice(): Result<Boolean> = enqueue(RotateDeviceMessage)
 
+    fun enqueueScroll(
+        x: Int,
+        y: Int,
+        screenWidth: Int,
+        screenHeight: Int,
+        hScroll: Float,
+        vScroll: Float,
+        buttons: Int = 0,
+    ): Result<Boolean> =
+        enqueue(
+            ScrollMessage(
+                x = x,
+                y = y,
+                screenWidth = screenWidth,
+                screenHeight = screenHeight,
+                hScroll = hScroll,
+                vScroll = vScroll,
+                buttons = buttons,
+            ),
+        )
+
     fun enqueueStartApp(name: String): Result<Boolean> {
         val nameBytes = name.toByteArray(Charsets.UTF_8)
         if (nameBytes.isEmpty() || nameBytes.size > 255) {
@@ -367,15 +445,33 @@ internal class ScrcpyControllerTransport(
 
     private fun enqueue(message: ControlMessage): Result<Boolean> =
         try {
-            synchronized(queueLock) {
-                if (message is TouchMessage && message.action == 2) {
-                    latestTouchMoves[message.pointerId] = message
-                } else {
-                    // DOWN/UP/key/text are ordering barriers. Flush only the latest MOVE for each
-                    // active pointer before the barrier so old positions can never overtake it.
-                    flushLatestTouchMovesLocked()
-                    orderedMessages.addLast(message)
+            val accepted =
+                synchronized(queueLock) {
+                    if (message is TouchMessage && message.action == TouchAction.ACTION_MOVE) {
+                        if (
+                            message.pointerId !in latestTouchMoves &&
+                            orderedMessages.size + latestTouchMoves.size >= MAX_PENDING_CONTROL_MESSAGES
+                        ) {
+                            false
+                        } else {
+                            latestTouchMoves[message.pointerId] = message
+                            true
+                        }
+                    } else if (
+                        orderedMessages.size + latestTouchMoves.size + 1 > MAX_PENDING_CONTROL_MESSAGES
+                    ) {
+                        false
+                    } else {
+                        // DOWN/UP/key/text are ordering barriers. Flush only the latest MOVE for each
+                        // active pointer before the barrier so old positions can never overtake it.
+                        flushLatestTouchMovesLocked()
+                        orderedMessages.addLast(message)
+                        true
+                    }
                 }
+
+            if (!accepted) {
+                return Result.failure(IllegalStateException("Control message queue is full"))
             }
             wakeSignal.trySend(Unit)
             Result.success(true)
@@ -425,13 +521,17 @@ internal class ScrcpyControllerTransport(
                     }
                 } ?: return
 
-            sendControlMessage(nextMessage, isKeepalive = false)
+            val messageSent = sendControlMessage(nextMessage, isKeepalive = false)
+            if (!messageSent) {
+                break
+            }
         }
     }
 
     private fun nextWakeDelayMs(): Long =
         synchronized(queueLock) {
             when {
+                waitingForControlSocket -> CONTROL_SOCKET_POLL_INTERVAL_MS
                 orderedMessages.isNotEmpty() -> 0L
                 latestTouchMoves.isNotEmpty() -> nanosToDelayMillis(touchTiming.remainingMoveDelayNanos())
                 else -> ScrcpyConstants.CONTROL_KEEPALIVE_INTERVAL_MS
@@ -448,14 +548,27 @@ internal class ScrcpyControllerTransport(
     private suspend fun sendControlMessage(
         message: ControlMessage,
         isKeepalive: Boolean,
-    ) {
+    ): Boolean {
         val out = ensureOutput()
         if (out == null) {
             if (!isKeepalive) {
-                LogManager.w(LogTags.SCRCPY_CLIENT, "Control Socket is not ready, message has been discarded")
+                if (message.shouldRetryIfSocketUnavailable) {
+                    synchronized(queueLock) {
+                        orderedMessages.addFirst(message)
+                    }
+                    waitingForControlSocket = true
+                    if (!loggedControlNotReady) {
+                        onControlSocketUnavailable()
+                        loggedControlNotReady = true
+                    }
+                    return false
+                }
             }
-            return
+            return true
         }
+
+        waitingForControlSocket = false
+        loggedControlNotReady = false
 
         try {
             if (message is TouchMessage && message.action == TouchAction.ACTION_UP) {
@@ -492,6 +605,8 @@ internal class ScrcpyControllerTransport(
         } catch (e: Exception) {
             handleWriteError(e, isKeepalive)
         }
+
+        return true
     }
 
     private fun ensureOutput(): DataOutputStream? {
@@ -525,6 +640,8 @@ internal class ScrcpyControllerTransport(
         outputSocket = null
         touchTiming.clear()
         clearControlSocket()
+        waitingForControlSocket = false
+        loggedControlNotReady = false
     }
 
     // This receiver is launched only on receiverScope, whose dispatcher is Dispatchers.IO.
@@ -581,7 +698,7 @@ internal class ScrcpyControllerTransport(
             } else {
                 Process.THREAD_PRIORITY_DEFAULT
             }
-        runCatching { Process.setThreadPriority(priority) }
+        runCatching { setControlThreadPriority(priority) }
             .onFailure { error ->
                 LogManager.w(LogTags.SCRCPY_CLIENT, "Failed to set control flow thread priority: ${error.message}")
             }
@@ -599,6 +716,7 @@ internal class ScrcpyControllerTransport(
 
         // INJECT_TEXT is capped at 300 UTF-8 bytes; all other buffered packets are smaller.
         const val MAX_BUFFERED_CONTROL_MESSAGE_SIZE = 512
+        const val MAX_PENDING_CONTROL_MESSAGES = 256
         const val CONTROL_SOCKET_POLL_INTERVAL_MS = 50L
     }
 }

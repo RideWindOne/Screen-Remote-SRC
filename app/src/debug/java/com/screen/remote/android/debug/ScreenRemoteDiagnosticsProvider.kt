@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Process
 import android.util.Base64
+import androidx.compose.ui.semantics.getAllSemanticsNodes
 import com.screen.remote.android.app.ScreenRemoteApp
 import com.screen.remote.android.app.deeplink.ManageDestination
 import com.screen.remote.android.app.deeplink.ManageSection
@@ -45,6 +46,7 @@ class ScreenRemoteDiagnosticsProvider : ContentProvider() {
                 METHOD_LOGS -> logsPayload()
                 METHOD_METRICS -> metricsPayload()
                 METHOD_LINKS -> linksPayload()
+                METHOD_SEMANTICS -> semanticsPayload()
                 else -> error("Unknown diagnostics method: $method")
             }
         }.fold(
@@ -55,6 +57,21 @@ class ScreenRemoteDiagnosticsProvider : ContentProvider() {
                 )
             },
         )
+
+    private fun semanticsPayload(): JSONObject {
+        // ContentProvider#call runs on a binder thread; Compose semantics must be
+        // read on the UI thread to avoid racing measure/layout or mutating state.
+        val root = runBlocking(Dispatchers.Main) { DebugSemanticsExporter.currentRoot() }
+            ?: return envelope().put("available", false)
+        val owner = root.semanticsOwner
+        val nodes = owner.getAllSemanticsNodes(mergingEnabled = false)
+        return envelope()
+            .put("available", true)
+            .put(
+                "tree",
+                DebugSemanticsExporter.assembleTreeJson(nodes.map(DebugSemanticsExporter::nodeJson)),
+            )
+    }
 
     private fun devicesPayload(): JSONObject {
         val devices = ScreenRemoteApp.instance.adbConnectionManager.connectedDevices.value
@@ -467,5 +484,6 @@ class ScreenRemoteDiagnosticsProvider : ContentProvider() {
         const val METHOD_LOGS = "logs"
         const val METHOD_METRICS = "metrics"
         const val METHOD_LINKS = "links"
+        const val METHOD_SEMANTICS = "semantics"
     }
 }

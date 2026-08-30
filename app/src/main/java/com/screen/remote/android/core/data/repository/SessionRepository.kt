@@ -40,6 +40,7 @@ data class SessionData(
     val useProfileDefaults: Boolean = false,
     val tcpPortForwardRules: List<TcpPortForwardRule> = listOf(TcpPortForwardRule()),
     val groupIds: List<String> = emptyList(), // 所属分组 ID 列表，支持多分组
+    val isLocalDevice: Boolean = false,
 ) {
     init {
         require(connectionCandidates.isNotEmpty()) { "会话必须至少包含一个 connectionCandidate" }
@@ -227,6 +228,91 @@ class SessionRepository(
         }
     }
 
+    suspend fun ensureLocalSession(port: Int = 5555): SessionData {
+        var localSession: SessionData? = null
+        context.sessionDataStore.edit { preferences ->
+            val currentJson = preferences[Keys.SESSIONS] ?: "[]"
+            val currentList =
+                try {
+                    json.decodeFromString<List<SessionData>>(currentJson)
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            val existing = currentList.find { it.isLocalDevice || it.id == LOCAL_DEVICE_ID }
+            if (existing != null) {
+                val existingPort = existing.toConnectionCandidates().firstOrNull()?.port
+                if (existingPort != null && existingPort != port && port > 0) {
+                    val updated = existing.copy(
+                        connectionCandidates = listOf(
+                            ConnectionCandidateData(
+                                transport = ConnectionTransport.TCP.name,
+                                host = "127.0.0.1",
+                                port = port,
+                                priority = 0,
+                            )
+                        )
+                    )
+                    localSession = updated
+                    preferences[Keys.SESSIONS] = json.encodeToString(
+                        currentList.map { if (it.id == existing.id) updated else it }
+                    )
+                } else {
+                    localSession = existing
+                }
+            } else {
+                val newSession = createLocalDeviceSession(port)
+                localSession = newSession
+                preferences[Keys.SESSIONS] = json.encodeToString(currentList + newSession)
+            }
+        }
+        return checkNotNull(localSession)
+    }
+
+    suspend fun addLocalDeviceSession(port: Int = 5555): Result<SessionData> =
+        runCatching {
+            ensureLocalSession(port)
+        }
+
+    suspend fun updateLocalSessionPort(port: Int) {
+        if (port !in 1..65535) return
+        context.sessionDataStore.edit { preferences ->
+            val currentJson = preferences[Keys.SESSIONS] ?: "[]"
+            val currentList =
+                try {
+                    json.decodeFromString<List<SessionData>>(currentJson)
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            var modified = false
+            val updatedList = currentList.map { session ->
+                if (session.isLocalDevice || session.id == LOCAL_DEVICE_ID) {
+                    val updatedCandidates = session.connectionCandidates.map { candidate ->
+                        if (candidate.host == "127.0.0.1" || candidate.transport == ConnectionTransport.TCP.name) {
+                            if (candidate.port != port) {
+                                modified = true
+                                candidate.copy(port = port)
+                            } else {
+                                candidate
+                            }
+                        } else {
+                            candidate
+                        }
+                    }
+                    if (modified) {
+                        session.copy(connectionCandidates = updatedCandidates)
+                    } else {
+                        session
+                    }
+                } else {
+                    session
+                }
+            }
+            if (modified) {
+                preferences[Keys.SESSIONS] = json.encodeToString(updatedList)
+            }
+        }
+    }
+
     suspend fun removeGroupReferences(groupId: String) {
         context.sessionDataStore.edit { preferences ->
             val currentJson = preferences[Keys.SESSIONS] ?: "[]"
@@ -365,3 +451,22 @@ internal fun removeGroupReferences(
         val validGroupIds = session.groupIds.filterNot { it == groupId }.distinct()
         if (validGroupIds == session.groupIds) session else session.copy(groupIds = validGroupIds)
     }
+
+const val LOCAL_DEVICE_ID = "local_device_session"
+const val LOCAL_DEVICE_NAME = "本机"
+
+fun createLocalDeviceSession(port: Int = 5555): SessionData =
+    SessionData(
+        id = LOCAL_DEVICE_ID,
+        name = LOCAL_DEVICE_NAME,
+        connectionCandidates = listOf(
+            ConnectionCandidateData(
+                transport = ConnectionTransport.TCP.name,
+                host = "127.0.0.1",
+                port = port,
+                priority = 0,
+            )
+        ),
+        color = "BLUE",
+        isLocalDevice = true,
+    )

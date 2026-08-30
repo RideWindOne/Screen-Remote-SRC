@@ -7,7 +7,7 @@ import com.screen.remote.android.core.common.LogTags
 import com.screen.remote.android.core.common.manager.LogManager
 import com.screen.remote.android.core.common.util.ApiCompatHelper
 import com.screen.remote.android.core.common.util.compat.createAudioTrackCompat
-import com.screen.remote.android.core.common.util.compat.writeAudioTrackBlockingCompat
+import com.screen.remote.android.core.common.util.compat.writeAudioTrackNonBlockingCompat
 import java.nio.ByteBuffer
 
 /**
@@ -227,12 +227,31 @@ class AudioTrackManager(
         data: ByteArray,
     ): Int {
         var offset = 0
+        var zeroWriteRetries = 0
+        val maxZeroWriteRetries = 3
         while (offset < data.size) {
             val written =
-                writeAudioTrackBlockingCompat(track, data, offset, data.size - offset)
+                writeAudioTrackNonBlockingCompat(track, data, offset, data.size - offset)
             if (written < 0) return written
-            if (written == 0) continue
+            if (written == 0) {
+                zeroWriteRetries++
+                if (zeroWriteRetries >= maxZeroWriteRetries) {
+                    LogManager.w(
+                        LogTags.AUDIO_DECODER,
+                        "AudioTrack buffer full, dropping remaining ${data.size - offset} bytes to avoid latency accumulation",
+                    )
+                    break
+                }
+                try {
+                    Thread.sleep(2)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    break
+                }
+                continue
+            }
             offset += written
+            zeroWriteRetries = 0
         }
         return offset
     }

@@ -14,15 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,6 +29,12 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun LogFileItem(
@@ -60,13 +63,13 @@ fun LogFileItem(
             ) {
                 Text(
                     text = file.name,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MiuixTheme.textStyles.headline1,
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
                     text = dateFormat.format(Date(file.lastModified())),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
                 Row(
                     modifier =
@@ -79,18 +82,18 @@ fun LogFileItem(
                     Icon(
                         imageVector = Icons.Default.Description,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = LogTexts.LOG_VIEW_BUTTON.get(),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium,
+                        color = MiuixTheme.colorScheme.primary,
+                        style = MiuixTheme.textStyles.body1,
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         modifier = Modifier.size(14.dp),
                     )
                 }
@@ -106,8 +109,8 @@ fun LogFileItem(
                 ) {
                     Text(
                         text = formatFileSize(file.length()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -118,32 +121,39 @@ fun LogFileItem(
                             Modifier
                                 .width(60.dp)
                                 .height(24.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        minWidth = 60.dp,
+                        minHeight = 24.dp,
+                        insideMargin = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        colors = ButtonDefaults.buttonColorsPrimary(),
                     ) {
-                        Text(LogTexts.LOG_CURRENT_BUTTON.get(), style = MaterialTheme.typography.bodySmall)
+                        Text(LogTexts.LOG_CURRENT_BUTTON.get(), style = MiuixTheme.textStyles.body2)
                     }
                 } else {
                     Box(modifier = Modifier.height(24.dp))
                 }
                 TextButton(
+                    text = LogTexts.LOG_DELETE_BUTTON.get(),
                     onClick = onDelete,
                     modifier =
                         Modifier
                             .width(60.dp)
                             .height(24.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                ) {
-                    Text(
-                        text = LogTexts.LOG_DELETE_BUTTON.get(),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+                    minWidth = 60.dp,
+                    minHeight = 24.dp,
+                    insideMargin = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            color = Color.Transparent,
+                            disabledColor = Color.Transparent,
+                            textColor = MiuixTheme.colorScheme.error,
+                            disabledTextColor = MiuixTheme.colorScheme.error.copy(alpha = 0.38f),
+                        ),
+                )
             }
         }
 
         if (file != LogManager.getLogFiles().firstOrNull()) {
-            AppDivider()
+            HorizontalDivider(thickness = 0.5.dp)
         }
     }
 }

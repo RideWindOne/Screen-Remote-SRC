@@ -18,6 +18,7 @@ object ScrcpyProtocol {
     const val MSG_TYPE_INJECT_KEYCODE = 0
     const val MSG_TYPE_INJECT_TEXT = 1
     const val MSG_TYPE_INJECT_TOUCH_EVENT = 2
+    const val MSG_TYPE_INJECT_SCROLL_EVENT = 3
     const val MSG_TYPE_SET_CLIPBOARD = 9
     const val MSG_TYPE_SET_DISPLAY_POWER = 10
     const val MSG_TYPE_ROTATE_DEVICE = 11

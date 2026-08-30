@@ -6,7 +6,9 @@ import com.screen.remote.android.core.common.manager.LogManager.dControl
 import com.screen.remote.android.core.common.manager.SessionIssueTracker
 import com.screen.remote.android.core.i18n.AdbTexts
 import com.screen.remote.android.core.i18n.RemoteTexts
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.net.Socket
@@ -76,6 +78,35 @@ class ScrcpyController(
         }
     }
 
+    fun sendScrollEvent(
+        x: Int,
+        y: Int,
+        screenWidth: Int,
+        screenHeight: Int,
+        hScroll: Float,
+        vScroll: Float,
+        buttons: Int = 0,
+    ): Result<Boolean> {
+        requireDeviceId() ?: return Result.failure(
+            Exception(AdbTexts.ERROR_DEVICE_NOT_CONNECTED.get()),
+        )
+
+        return try {
+            transport.enqueueScroll(
+                x = x,
+                y = y,
+                screenWidth = screenWidth,
+                screenHeight = screenHeight,
+                hScroll = hScroll,
+                vScroll = vScroll,
+                buttons = buttons,
+            )
+        } catch (e: Exception) {
+            LogManager.e(LogTags.SCRCPY_CLIENT, "Failed to send scroll event: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
+
     suspend fun sendKeyEvent(
         keyCode: Int,
         action: Int = -1,
@@ -97,12 +128,20 @@ class ScrcpyController(
                     if (downResult.isFailure) {
                         return@withContext downResult
                     }
-                    delay(10.milliseconds)
-                    sendSingleKeyEvent(keyCode, 1, repeat, metaState)
+                    var upResult: Result<Boolean>? = null
+                    try {
+                        delay(10.milliseconds)
+                    } finally {
+                        withContext(NonCancellable) {
+                            upResult = sendSingleKeyEvent(keyCode, 1, repeat, metaState)
+                        }
+                    }
+                    upResult ?: Result.success(true)
                 } else {
                     sendSingleKeyEvent(keyCode, action, repeat, metaState)
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 LogManager.e(LogTags.SCRCPY_CLIENT, "Failed to send key event: ${e.message}", e)
                 Result.failure(e)
             }
@@ -212,14 +251,22 @@ class ScrcpyController(
                     return@withContext Result.failure(Exception(RemoteTexts.ERROR_CONTROL_NOT_READY.get()))
                 }
 
-                sendTouchEvent(0, 0, 100, 100, screenWidth, screenHeight, 1.0f)
-                delay(10.milliseconds)
-                sendTouchEvent(2, 0, 200, 200, screenWidth, screenHeight, 1.0f)
-                delay(10.milliseconds)
-                sendTouchEvent(1, 0, 200, 200, screenWidth, screenHeight, 0f)
+                val centerX = screenWidth / 2
+                val centerY = screenHeight / 2
+                sendTouchEvent(0, 0, centerX, centerY, screenWidth, screenHeight, 1.0f)
+                try {
+                    delay(10.milliseconds)
+                    sendTouchEvent(2, 0, centerX, centerY + 5, screenWidth, screenHeight, 1.0f)
+                    delay(10.milliseconds)
+                } finally {
+                    withContext(NonCancellable) {
+                        sendTouchEvent(1, 0, centerX, centerY + 5, screenWidth, screenHeight, 0f)
+                    }
+                }
                 dControl(LogTags.SCRCPY_CLIENT) { "A sliding event has been sent to trigger a screen refresh" }
                 Result.success(true)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 try {
                     delay(50.milliseconds)
                     sendKeyEvent(224)
@@ -227,6 +274,7 @@ class ScrcpyController(
                     dControl(LogTags.SCRCPY_CLIENT) { RemoteTexts.SCRCPY_SCREEN_WAKE_SIGNAL_SENT.english }
                     Result.success(true)
                 } catch (wakeError: Exception) {
+                    if (wakeError is CancellationException) throw wakeError
                     LogManager.w(
                         LogTags.SCRCPY_CLIENT,
                         "${RemoteTexts.SCRCPY_WAKE_SCREEN_FAILED.english}: ${wakeError.message}",

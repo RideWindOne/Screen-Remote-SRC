@@ -73,20 +73,17 @@ import com.screen.remote.android.core.data.repository.SessionData
 import com.screen.remote.android.core.designsystem.component.AppDivider
 import com.screen.remote.android.core.designsystem.component.StatusBadge
 import com.screen.remote.android.core.i18n.ManagementTexts
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 
 private val ManagementFabInset = 20.dp
 private val ManagementFabIconSize = 18.dp
-private val ManagementTopBarHeight = 52.dp
-private val ManagementTopBarSideWidth = 52.dp
-private val ManagementTopBarActionSize = 40.dp
-private val ManagementTopBarHorizontalInset = 4.dp
 private val ManagementDrawerWidth = 248.dp
 private val ManagementDrawerEdgeCornerRadius = 22.dp
 private val ManagementDrawerPadding = 12.dp
 private val ManagementDrawerHeaderPadding = 18.dp
 private val ManagementDrawerSectionSpacing = 12.dp
 private val ManagementDrawerItemSpacing = 6.dp
-private val ManagementSurfaceElevation = 1.dp
 
 internal val SessionManagementCardShape = RoundedCornerShape(12.dp)
 internal val SessionManagementPageBottomShape =
@@ -336,17 +333,25 @@ private fun managementVirtualizedPanelShape(
 }
 
 @Composable
+internal fun SessionManagementCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    MiuixCard(
+        modifier = modifier,
+        cornerRadius = AppDimens.cardCornerRadius,
+        content = content,
+    )
+}
+
+@Composable
 internal fun SessionManagementNoteCard(
     title: String,
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    SessionManagementCard(
         modifier = modifier,
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
     ) {
         Column(
             modifier =
@@ -402,72 +407,34 @@ internal fun SessionManagementTopRow(
     actionIcon: ImageVector = Icons.Default.Refresh,
     actionContentDescription: String = ManagementTexts.Scaffold.REFRESH.get(),
 ) {
-    Surface(
+    Column(
         modifier =
             modifier
-                .zIndex(1f),
-        color = MaterialTheme.colorScheme.background,
-        tonalElevation = ManagementSurfaceElevation,
+                .zIndex(1f)
+                .statusBarsPadding(),
     ) {
-        Column(modifier = Modifier.statusBarsPadding()) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(ManagementTopBarHeight)
-                        .padding(
-                            start = ManagementTopBarHorizontalInset,
-                            end = ManagementTopBarHorizontalInset,
-                        ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier.width(ManagementTopBarSideWidth),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    IconButton(
-                        onClick = onOpenMenu,
-                        modifier = Modifier.size(ManagementTopBarActionSize),
-                    ) {
+        MiuixTopAppBar(
+            title = title,
+            navigationIcon = {
+                IconButton(onClick = onOpenMenu) {
+                    Icon(
+                        imageVector = Icons.Default.Menu,
+                        contentDescription = ManagementTexts.Scaffold.OPEN_MENU.get(),
+                    )
+                }
+            },
+            actions = {
+                if (onRefresh != null) {
+                    IconButton(onClick = onRefresh) {
                         Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = ManagementTexts.Scaffold.OPEN_MENU.get(),
+                            imageVector = actionIcon,
+                            contentDescription = actionContentDescription,
                         )
                     }
                 }
-
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Box(
-                    modifier = Modifier.width(ManagementTopBarSideWidth),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (onRefresh != null) {
-                        IconButton(
-                            onClick = onRefresh,
-                            modifier = Modifier.size(ManagementTopBarActionSize),
-                        ) {
-                            Icon(
-                                imageVector = actionIcon,
-                                contentDescription = actionContentDescription,
-                            )
-                        }
-                    }
-                }
-            }
-            AppDivider()
-        }
+            },
+        )
+        AppDivider()
     }
 }
 
@@ -521,12 +488,7 @@ internal fun SessionManagementDrawer(
                             vertical = ManagementDrawerPadding,
                         ),
             ) {
-                Surface(
-                    shape = SessionManagementCardShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 1.dp,
-                ) {
+                SessionManagementCard {
                     Column(
                         modifier =
                             Modifier
@@ -597,12 +559,7 @@ internal fun SessionManagementUtilityList(
             snapshot = snapshot,
             accent = MaterialTheme.colorScheme.primary,
         )
-    Surface(
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
+    SessionManagementCard {
         Column(
             modifier =
                 Modifier

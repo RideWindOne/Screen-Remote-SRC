@@ -1,21 +1,42 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 
 const ZERO_SHA = "0".repeat(40);
 const REVIEW_MARKER = "Screen-Remote-Review: confirmed";
-const CODEX_MODEL = "gpt-5.3-codex-spark";
-const CODEX_REASONING_EFFORT = "high";
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
 const APP_REPOSITORY = "XRSec/Screen-Remote-src";
 const ROOT_REPOSITORY = "XRSec/Screen-Remote";
 const ANDROID_WIKI_DIRECTORY = "wiki-android";
+const STATE_DIR_NAME = "claude-pre-push";
+
+function getClaudeEnv() {
+  const env = { ...process.env };
+  try {
+    const settingsPath = path.join(homedir(), ".claude", "settings.json");
+    if (existsSync(settingsPath)) {
+      const settings = JSON.parse(readFileSync(settingsPath, "utf8"));
+      if (settings.env) {
+        for (const [k, v] of Object.entries(settings.env)) {
+          if (!env[k] || k.startsWith("ANTHROPIC_")) {
+            env[k] = v;
+          }
+        }
+      }
+    }
+  } catch {}
+  return env;
+}
 
 function run(cwd, args) {
   const result = spawnSync(args[0], args.slice(1), {
     cwd,
+    env: getClaudeEnv(),
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
     stdio: ["ignore", "pipe", "pipe"],
@@ -25,23 +46,29 @@ function run(cwd, args) {
 
 function runStreaming(cwd, args, onOutput) {
   return new Promise((resolve) => {
+    let combinedOutput = "";
     const child = spawn(args[0], args.slice(1), {
       cwd,
+      env: getClaudeEnv(),
       stdio: ["ignore", "pipe", "pipe"],
     });
     child.stdout.on("data", (chunk) => {
       process.stdout.write(chunk);
-      onOutput?.(chunk.toString("utf8"));
+      const text = chunk.toString("utf8");
+      combinedOutput += text;
+      onOutput?.(text);
     });
     child.stderr.on("data", (chunk) => {
       process.stderr.write(chunk);
-      onOutput?.(chunk.toString("utf8"));
+      const text = chunk.toString("utf8");
+      combinedOutput += text;
+      onOutput?.(text);
     });
     child.on("error", (error) => {
       console.error(`无法启动 ${args[0]}：${error.message}`);
-      resolve([1, ""]);
+      resolve([1, combinedOutput]);
     });
-    child.on("close", (code) => resolve([code ?? 1, ""]));
+    child.on("close", (code) => resolve([code ?? 1, combinedOutput]));
   });
 }
 
@@ -88,7 +115,7 @@ function repoStatus(repo) {
 }
 
 function showMessage(messagePath) {
-  console.log("\nCodex 生成的 commit message：");
+  console.log("\nClaude 生成的 commit message：");
   console.log("─".repeat(60));
   console.log(readFileSync(messagePath, "utf8").trimEnd());
   console.log("─".repeat(60));
@@ -122,34 +149,54 @@ function withoutReviewMarker(text) {
     .trim();
 }
 
-function createSessionRecorder({ baseSha, contextPath, dadbSha, localSha }) {
-  let buffer = "";
-  let sessionId = null;
-  return (chunk) => {
-    if (sessionId) return;
-    buffer = `${buffer}${chunk}`.replace(/\x1b\[[0-9;]*m/g, "").slice(-4096);
-    const match = buffer.match(/session id:\s*([0-9a-f]{8}-[0-9a-f-]{27})/i);
-    if (!match) return;
-    sessionId = match[1];
-    writeFileSync(contextPath, `${JSON.stringify({
-      base_sha: baseSha,
-      local_sha: localSha,
-      dadb_sha: dadbSha,
-      model: CODEX_MODEL,
-      reasoning_effort: CODEX_REASONING_EFFORT,
-      session_id: sessionId,
-      status: "running",
-    }, null, 2)}\n`);
-  };
+function extractResultJson(text) {
+  if (!text) return null;
+  const jsonBlockMatch = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+  if (jsonBlockMatch) {
+    try {
+      const parsed = JSON.parse(jsonBlockMatch[1]);
+      if (isCompleteResult(parsed)) return parsed;
+    } catch {}
+  }
+  const match = text.match(/\{[\s\S]*?"commit_subject"[\s\S]*?"wiki_action"[\s\S]*?\}/);
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[0]);
+      if (isCompleteResult(parsed)) return parsed;
+    } catch {}
+  }
+  return null;
+}
+
+function buildClaudeArgs({ appRepo, dadbRepo, skillDir, sessionId, isResume, prompt }) {
+  const args = [
+    "claude",
+    "-p",
+    "--model", CLAUDE_MODEL,
+    "--dangerously-skip-permissions",
+  ];
+  if (isResume) {
+    args.push("--resume", sessionId);
+  } else {
+    args.push("--session-id", sessionId);
+  }
+  args.push(
+    "--add-dir", appRepo,
+    "--add-dir", dadbRepo,
+    "--add-dir", skillDir,
+    "--",
+    prompt
+  );
+  return args;
 }
 
 function finishReview(result, { contextPath, messagePath }) {
-  if (!isCompleteResult(result)) throw new Error("Codex pre-push 未生成有效结果");
+  if (!isCompleteResult(result)) throw new Error("Claude pre-push 未生成有效结果");
   if (result.wiki_action === "blocked") throw new Error(result.wiki_reason);
 
   const subject = withoutReviewMarker(result.commit_subject);
   const body = withoutReviewMarker(result.commit_body);
-  if (!subject) throw new Error("Codex 生成的 commit subject 仅包含确认标记");
+  if (!subject) throw new Error("Claude 生成的 commit subject 仅包含确认标记");
   writeFileSync(messagePath, `${subject}${body ? `\n\n${body}` : ""}\n\n${REVIEW_MARKER}\n`);
 
   showMessage(messagePath);
@@ -165,10 +212,18 @@ async function resumeInterruptedReview() {
   const wikiRepo = path.join(outer, "external", ANDROID_WIKI_DIRECTORY);
   const dadbRepo = path.join(outer, "external", "dadb");
   const skillDir = path.join(appRepo, ".agents", "skills", "screen-remote-engineering");
-  const stateDir = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "codex-pre-push"));
-  const messagePath = path.join(stateDir, "commit-message.txt");
-  const resultPath = path.join(stateDir, "result.json");
-  const contextPath = path.join(stateDir, "review-context.json");
+  const stateDir = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", STATE_DIR_NAME));
+  const piStateDir = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "pi-pre-push"));
+  const legacyStateDir = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "codex-pre-push"));
+  const activeStateDir = existsSync(path.join(stateDir, "review-context.json"))
+    ? stateDir
+    : existsSync(path.join(piStateDir, "review-context.json"))
+      ? piStateDir
+      : legacyStateDir;
+
+  const messagePath = path.join(activeStateDir, "commit-message.txt");
+  const resultPath = path.join(activeStateDir, "result.json");
+  const contextPath = path.join(activeStateDir, "review-context.json");
   const context = readJson(contextPath);
 
   if (context?.status !== "running" || !context.base_sha || !context.local_sha || !context.dadb_sha || !context.session_id) {
@@ -182,21 +237,55 @@ async function resumeInterruptedReview() {
   }
   git(dadbRepo, "cat-file", "-e", `${context.dadb_sha}^{commit}`);
 
-  const schemaPath = path.join(skillDir, "scripts", "pre_push_result.schema.json");
-  const resumePrompt = `Continue the interrupted Screen-Remote pre-push review for app range ${context.base_sha}..${context.local_sha} and locked dadb commit ${context.dadb_sha}^..${context.dadb_sha}. Reuse the context and tool results already present in this session instead of restarting the review. Inspect the existing Wiki working-tree changes, finish any incomplete bilingual updates, and return the required structured result. Keep ${appRepo} and ${dadbRepo} read-only and write only inside ${wikiRepo}. Ignore uncommitted app and dadb changes. Write commit_subject and commit_body in English without the ${REVIEW_MARKER} trailer.`;
+  const [claudeCode] = run(appRepo, ["claude", "--version"]);
+  if (claudeCode !== 0) throw new Error("找不到 claude CLI");
+
+  const resumePrompt = `Continue the interrupted Screen-Remote pre-push review for app range ${context.base_sha}..${context.local_sha} and locked dadb commit ${context.dadb_sha}^..${context.dadb_sha}. Reuse the context and tool results already present in this session instead of restarting the review. Inspect the existing Wiki working-tree changes, finish any incomplete bilingual updates, and return the required structured result. Keep ${appRepo} and ${dadbRepo} read-only and write only inside ${wikiRepo}. Ignore uncommitted app and dadb changes. Write commit_subject and commit_body in English without the ${REVIEW_MARKER} trailer.\n\n`
+    + `CRITICAL REQUIREMENT - RESULT OUTPUT:\n`
+    + `When finished, use the write tool to write your final structured JSON result to:\n`
+    + `${resultPath}\n\n`
+    + `The JSON must strictly follow this structure:\n`
+    + `{\n`
+    + `  "commit_subject": "<imperative English commit subject, max 72 chars, NO trailer>",\n`
+    + `  "commit_body": "<concrete English commit body, NO trailer>",\n`
+    + `  "wiki_action": "updated" | "no_update" | "blocked",\n`
+    + `  "wiki_pages": ["<relative/path/to/page.md>"],\n`
+    + `  "wiki_reason": "<concrete explanation of wiki action>",\n`
+    + `  "change_summary": "<concise summary of reviewed changes>"\n`
+    + `}\n`
+    + `Also output the JSON in your final message as a markdown json code block.`;
+
   writeFileSync(resultPath, "");
-  console.log("\n▶ 正在恢复上次中断的 Codex pre-push 审读");
+  console.log("\n▶ 正在恢复上次中断的 Claude pre-push 审读");
   console.log(`  范围：${context.base_sha.slice(0, 12)}..${context.local_sha.slice(0, 12)}`);
   console.log(`  dadb：${context.dadb_sha.slice(0, 12)}^..${context.dadb_sha.slice(0, 12)}`);
-  console.log(`  模型：${CODEX_MODEL} / ${CODEX_REASONING_EFFORT}`);
+  console.log(`  模型配置：${CLAUDE_MODEL}`);
   console.log(`  Repository target：${APP_REPOSITORY}`);
   console.log(`  Root pointer：${ROOT_REPOSITORY}`);
   console.log(`  Session：${context.session_id}`);
   console.log(`  Wiki：${wikiRepo}\n`);
-  const [code] = await runStreaming(wikiRepo, ["codex", "exec", "resume", "--model", CODEX_MODEL, "--config", `model_reasoning_effort="${CODEX_REASONING_EFFORT}"`, "--output-schema", schemaPath, "--output-last-message", resultPath, context.session_id, resumePrompt]);
-  const result = readJson(resultPath);
+
+  const claudeArgs = buildClaudeArgs({
+    appRepo,
+    dadbRepo,
+    skillDir,
+    sessionId: context.session_id,
+    isResume: true,
+    prompt: resumePrompt,
+  });
+
+  const [code, streamedOutput] = await runStreaming(wikiRepo, claudeArgs);
+  let result = readJson(resultPath);
+  if (!isCompleteResult(result)) {
+    const extracted = extractResultJson(streamedOutput);
+    if (isCompleteResult(extracted)) {
+      writeFileSync(resultPath, `${JSON.stringify(extracted, null, 2)}\n`);
+      result = extracted;
+    }
+  }
+
   finishReview(result, { contextPath, messagePath });
-  if (code !== 0) console.warn("\n警告：Codex 返回非零状态，但已生成有效结果；继续处理本次结果。");
+  if (code !== 0) console.warn("\n警告：Claude 返回非零状态，但已生成有效结果；继续处理本次结果。");
   console.log("\n恢复完成。请检查 Wiki 和生成的 commit message；该命令不会执行 git push。");
   return 0;
 }
@@ -230,13 +319,15 @@ async function main() {
   const outgoingCount = Number(git(appRepo, "rev-list", "--count", `${baseSha}..${localSha}`));
   if (outgoingCount === 0) return 0;
 
-  const gitPathRaw = git(appRepo, "rev-parse", "--git-path", "codex-pre-push");
+  const gitPathRaw = git(appRepo, "rev-parse", "--git-path", STATE_DIR_NAME);
   const stateDir = path.resolve(appRepo, gitPathRaw);
   mkdirSync(stateDir, { recursive: true });
   const messagePath = path.join(stateDir, "commit-message.txt");
   const resultPath = path.join(stateDir, "result.json");
   const contextPath = path.join(stateDir, "review-context.json");
-  const existingContext = readJson(contextPath);
+  const piContextPath = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "pi-pre-push/review-context.json"));
+  const legacyContextPath = path.resolve(appRepo, git(appRepo, "rev-parse", "--git-path", "codex-pre-push/review-context.json"));
+  const existingContext = readJson(contextPath) || readJson(piContextPath) || readJson(legacyContextPath);
   if (existingContext?.status === "running"
       && existingContext.base_sha === baseSha
       && existingContext.local_sha === localSha
@@ -257,37 +348,77 @@ async function main() {
     console.error("push 已暂停：外层 external/dadb 有未提交修改，无法安全同步。");
     return 1;
   }
-  const [codexCode] = run(appRepo, ["codex", "--version"]);
-  if (codexCode !== 0) throw new Error("找不到 codex CLI");
+  const [claudeCode] = run(appRepo, ["claude", "--version"]);
+  if (claudeCode !== 0) throw new Error("找不到 claude CLI");
 
-  const schemaPath = path.join(skillDir, "scripts", "pre_push_result.schema.json");
   const skillPath = path.join(skillDir, "SKILL.md");
   const wikiSyncPath = path.join(skillDir, "references", "wiki-sync.md");
-  const prompt = `Use $screen-remote-engineering by reading ${skillPath} and ${wikiSyncPath} completely.\n\nThis task was triggered by a human git push from the Screen-Remote app subrepository.\nTreat ${appRepo} and ${dadbRepo} as read-only source repositories. Run app Git commands with git -C ${appRepo} and dadb Git commands with git -C ${dadbRepo}. Your only writable project directory is the Wiki repository at ${wikiRepo}.\nAnalyze exactly the committed app range ${baseSha}..${localSha} in ${appRepo}. It currently contains ${outgoingCount} outgoing commit(s), which the developer may squash after receiving your message.\nAlso inspect exactly the latest committed dadb range ${dadbSha}^..${dadbSha}. Ignore uncommitted app and dadb changes and do not compare dadb against a remote branch. Use dadb as dependency evidence for Wiki behavior and integration boundaries, but do not include unrelated dadb-only work in the Screen Remote app commit message.\nDo not use existing commit messages as your summary source.\nRead changed hunks, relevant contracts, and nearby tests. When documented knowledge changes, update complete Chinese/English page pairs only in ${wikiRepo}; preserve established readable filenames and reciprocal language links. Never create wiki pages inside the Screen-Remote app repository.\nDo not run git rebase, commit, amend, reset, push, or modify files outside wiki.\nReturn the requested structured result, including an English app commit message derived from the app code.\nWrite commit_subject and commit_body in English only. Do not include the ${REVIEW_MARKER} trailer in either field; the hook appends it exactly once.`;
+  const prompt = `Use $screen-remote-engineering by reading ${skillPath} and ${wikiSyncPath} completely.\n\n`
+    + `This task was triggered by a human git push from the Screen-Remote app subrepository.\n`
+    + `Treat ${appRepo} and ${dadbRepo} as read-only source repositories. Run app Git commands with git -C ${appRepo} and dadb Git commands with git -C ${dadbRepo}. Your only writable project directory is the Wiki repository at ${wikiRepo}.\n`
+    + `Analyze exactly the committed app range ${baseSha}..${localSha} in ${appRepo}. It currently contains ${outgoingCount} outgoing commit(s), which the developer may squash after receiving your message.\n`
+    + `Also inspect exactly the latest committed dadb range ${dadbSha}^..${dadbSha}. Ignore uncommitted app and dadb changes and do not compare dadb against a remote branch. Use dadb as dependency evidence for Wiki behavior and integration boundaries, but do not include unrelated dadb-only work in the Screen Remote app commit message.\n`
+    + `Do not use existing commit messages as your summary source.\n`
+    + `Read changed hunks, relevant contracts, and nearby tests. When documented knowledge changes, update complete Chinese/English page pairs only in ${wikiRepo}; preserve established readable filenames and reciprocal language links. Never create wiki pages inside the Screen-Remote app repository.\n`
+    + `Do not run git rebase, commit, amend, reset, push, or modify files outside wiki.\n`
+    + `Return the requested structured result, including an English app commit message derived from the app code.\n`
+    + `Write commit_subject and commit_body in English only. Do not include the ${REVIEW_MARKER} trailer in either field; the hook appends it exactly once.\n\n`
+    + `CRITICAL REQUIREMENT - RESULT OUTPUT:\n`
+    + `When your review and any necessary wiki modifications are finished, you MUST use the write tool to write your final structured JSON result to the absolute path:\n`
+    + `${resultPath}\n\n`
+    + `The JSON written to ${resultPath} must strictly follow this structure:\n`
+    + `{\n`
+    + `  "commit_subject": "<imperative English commit subject, max 72 chars, NO trailer>",\n`
+    + `  "commit_body": "<concrete English commit body, NO trailer>",\n`
+    + `  "wiki_action": "updated" | "no_update" | "blocked",\n`
+    + `  "wiki_pages": ["<relative/path/to/page.md>"],\n`
+    + `  "wiki_reason": "<concrete explanation of wiki action>",\n`
+    + `  "change_summary": "<concise summary of reviewed app changes>"\n`
+    + `}\n`
+    + `Also output the JSON in your final message as a markdown json code block.`;
+
+  const sessionId = crypto.randomUUID();
   writeFileSync(contextPath, `${JSON.stringify({
     base_sha: baseSha,
     local_sha: localSha,
     dadb_sha: dadbSha,
-    model: CODEX_MODEL,
-    reasoning_effort: CODEX_REASONING_EFFORT,
-    session_id: null,
+    model: CLAUDE_MODEL,
+    session_id: sessionId,
     status: "running",
   }, null, 2)}\n`);
   writeFileSync(resultPath, "");
-  console.log("\n▶ Codex pre-push 审读已启动");
+  console.log("\n▶ Claude pre-push 审读已启动");
   console.log(`  范围：${baseSha.slice(0, 12)}..${localSha.slice(0, 12)}（${outgoingCount} commits）`);
   console.log(`  dadb：${dadbSha.slice(0, 12)}^..${dadbSha.slice(0, 12)}`);
-  console.log(`  模型：${CODEX_MODEL} / ${CODEX_REASONING_EFFORT}`);
+  console.log(`  模型配置：${CLAUDE_MODEL}`);
   console.log(`  Repository target：${APP_REPOSITORY}`);
   console.log(`  Root pointer：${ROOT_REPOSITORY}`);
+  console.log(`  Session：${sessionId}`);
   console.log(`  Wiki：${wikiRepo}`);
   console.log(`  若任务中断：make -C ${outer} wiki-resume`);
-  console.log("  以下为 Codex 实时输出：\n");
-  const recordSession = createSessionRecorder({ baseSha, contextPath, dadbSha, localSha });
-  const [code] = await runStreaming(wikiRepo, ["codex", "exec", "--model", CODEX_MODEL, "--config", `model_reasoning_effort="${CODEX_REASONING_EFFORT}"`, "--sandbox", "workspace-write", "--cd", wikiRepo, "--output-schema", schemaPath, "--output-last-message", resultPath, "--color", "always", prompt], recordSession);
-  const result = readJson(resultPath);
+  console.log("  以下为 Claude 实时输出：\n");
+
+  const claudeArgs = buildClaudeArgs({
+    appRepo,
+    dadbRepo,
+    skillDir,
+    sessionId,
+    isResume: false,
+    prompt,
+  });
+
+  const [code, streamedOutput] = await runStreaming(wikiRepo, claudeArgs);
+  let result = readJson(resultPath);
+  if (!isCompleteResult(result)) {
+    const extracted = extractResultJson(streamedOutput);
+    if (isCompleteResult(extracted)) {
+      writeFileSync(resultPath, `${JSON.stringify(extracted, null, 2)}\n`);
+      result = extracted;
+    }
+  }
+
   finishReview(result, { contextPath, messagePath });
-  if (code !== 0) console.warn("\n警告：Codex 返回非零状态，但已生成有效结果；继续处理本次结果。");
+  if (code !== 0) console.warn("\n警告：Claude 返回非零状态，但已生成有效结果；继续处理本次结果。");
 
   console.log(`\n请先 rebase/squash，然后编辑上述 message（保留最后的 ${REVIEW_MARKER}）。`);
   console.log(`可从文件采用：git commit --amend -F ${messagePath}`);

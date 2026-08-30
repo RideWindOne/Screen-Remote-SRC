@@ -10,11 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.Button as MiuixButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -148,14 +147,11 @@ fun ConnectionActionOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Button(
+                    MiuixButton(
                         modifier = Modifier.weight(1f),
                         onClick = onConfirm,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF007AFF),
-                            ),
+                            MiuixButtonDefaults.buttonColorsPrimary(),
                     ) {
                         Text(
                             text = confirmText,
@@ -165,17 +161,17 @@ fun ConnectionActionOverlay(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    OutlinedButton(
+                    MiuixButton(
                         modifier = Modifier.weight(1f),
                         onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors =
-                            ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            MiuixButtonDefaults.buttonColors(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                             ),
                     ) {
                         Text(
                             text = dismissText,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = AppTextSizes.subtitle,
                             maxLines = 1,
                             softWrap = false,

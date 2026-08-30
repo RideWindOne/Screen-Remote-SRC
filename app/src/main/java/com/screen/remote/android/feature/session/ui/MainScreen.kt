@@ -21,13 +21,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,8 +54,10 @@ import com.screen.remote.android.core.data.repository.SessionData
 import com.screen.remote.android.core.data.repository.toData
 import com.screen.remote.android.core.designsystem.component.CompactGroupSelector
 import com.screen.remote.android.core.designsystem.component.GroupManagementDialog
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
 import com.screen.remote.android.core.domain.model.DeviceGroup
 import com.screen.remote.android.core.domain.model.SessionColor
+import com.screen.remote.android.core.domain.model.ThemeMode
 import com.screen.remote.android.core.domain.model.parseSessionAddressCandidate
 import com.screen.remote.android.core.i18n.ManagementTexts
 import com.screen.remote.android.core.i18n.SessionTexts
@@ -76,11 +75,15 @@ import com.screen.remote.android.feature.session.viewmodel.SessionOnboardingStat
 import com.screen.remote.android.feature.settings.ui.AboutScreen
 import com.screen.remote.android.feature.settings.ui.AppearanceScreen
 import com.screen.remote.android.feature.settings.ui.BackupRestoreScreen
+import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
 import com.screen.remote.android.feature.settings.ui.CustomCommandsScreen
 import com.screen.remote.android.feature.settings.ui.LanguageScreen
+import com.screen.remote.android.feature.settings.ui.LocalAdbSettingsScreen
 import com.screen.remote.android.feature.settings.ui.LogManagementScreen
 import com.screen.remote.android.feature.settings.ui.SettingsScreen
 import com.screen.remote.android.feature.settings.ui.UpdateAvailableDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.flow.first
 import com.screen.remote.android.app.deeplink.SettingsDestination as DeepLinkSettingsDestination
 import com.screen.remote.android.core.designsystem.component.IOSAlertDialog as AlertDialog
@@ -95,6 +98,7 @@ private enum class MainScreenSettingsDestination {
     ADB_KEYS,
     BACKUP_RESTORE,
     CUSTOM_COMMANDS,
+    LOCAL_ADB,
 }
 
 private class MainScreenRouteState {
@@ -385,80 +389,69 @@ fun MainScreen(
         return
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        MainScreenContent(
-            routeState = routeState,
-            viewModel = viewModel,
-            groups = groups,
-            selectedGroupPath = selectedGroupPath,
-            nearbyAdbScanController = nearbyAdbScanController,
-        )
-
-        if (onboardingState == SessionOnboardingState.HIDDEN) {
-            MainScreenDialogs(
+    ScreenRemoteMiuixTheme(themeMode = settings.themeMode) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            MainScreenContent(
                 routeState = routeState,
                 viewModel = viewModel,
-                showAddDialog = showAddDialog,
-                editingSessionId = editingSessionId,
-                newSessionPrefill = newSessionPrefill,
-                sessionDataList = sessionDataList,
                 groups = groups,
+                selectedGroupPath = selectedGroupPath,
+                nearbyAdbScanController = nearbyAdbScanController,
             )
 
-            val pendingManagementSessionId = routeState.pendingManagementSessionId
-            if (pendingManagementSessionId != null) {
-                val pendingSession = sessionDataList.find { it.id == pendingManagementSessionId }
-                val loadingMessage =
-                    when (managementConnectStatus) {
-                        is ManagementConnectStatus.Connecting ->
-                            ManagementTexts.General.CONNECTING_TO_DEVICE.format(
-                                pendingSession?.name ?: ManagementTexts.General.TARGET_DEVICE.get(),
-                            )
+            if (onboardingState == SessionOnboardingState.HIDDEN) {
+                MainScreenDialogs(
+                    routeState = routeState,
+                    viewModel = viewModel,
+                    showAddDialog = showAddDialog,
+                    editingSessionId = editingSessionId,
+                    newSessionPrefill = newSessionPrefill,
+                    sessionDataList = sessionDataList,
+                    groups = groups,
+                    themeMode = settings.themeMode,
+                )
 
-                        else -> ManagementTexts.General.PREPARING_MANAGEMENT.get()
-                    }
-                ManagementLoadingDialog(
-                    title = ManagementTexts.General.MANAGEMENT.get(),
-                    message = loadingMessage,
-                    onDismiss = {
-                        routeState.cancelPendingSessionManagement(pendingManagementSessionId)
-                        viewModel.cancelManagementConnect(pendingManagementSessionId)
-                    },
+                val pendingManagementSessionId = routeState.pendingManagementSessionId
+                if (pendingManagementSessionId != null) {
+                    val pendingSession = sessionDataList.find { it.id == pendingManagementSessionId }
+                    val loadingMessage =
+                        when (managementConnectStatus) {
+                            is ManagementConnectStatus.Connecting ->
+                                ManagementTexts.General.CONNECTING_TO_DEVICE.format(
+                                    pendingSession?.name ?: ManagementTexts.General.TARGET_DEVICE.get(),
+                                )
+
+                            else -> ManagementTexts.General.PREPARING_MANAGEMENT.get()
+                        }
+                    ManagementLoadingDialog(
+                        title = ManagementTexts.General.MANAGEMENT.get(),
+                        message = loadingMessage,
+                        onDismiss = {
+                            routeState.cancelPendingSessionManagement(pendingManagementSessionId)
+                            viewModel.cancelManagementConnect(pendingManagementSessionId)
+                        },
+                    )
+                }
+
+                availableUpdate?.let { release ->
+                    UpdateAvailableDialog(
+                        release = release,
+                        onDismiss = { availableUpdate = null },
+                    )
+                }
+            }
+
+            if (onboardingState != SessionOnboardingState.HIDDEN) {
+                SessionOnboardingBackground(
+                    showLogo = onboardingState == SessionOnboardingState.LOADING,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .zIndex(1f),
                 )
             }
 
-            availableUpdate?.let { release ->
-                UpdateAvailableDialog(
-                    release = release,
-                    onDismiss = { availableUpdate = null },
-                )
-            }
-        }
 
-        if (onboardingState != SessionOnboardingState.HIDDEN) {
-            SessionOnboardingBackground(
-                showLogo = onboardingState == SessionOnboardingState.LOADING,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .zIndex(1f),
-            )
-        }
-
-        when (onboardingState) {
-            SessionOnboardingState.INTRODUCTION ->
-                FirstSessionWelcomeCard(
-                    onDismiss = viewModel::completeSessionOnboarding,
-                    modifier = Modifier.zIndex(2f),
-                )
-
-            SessionOnboardingState.RECENT_UPDATES ->
-                RecentUpdatesCard(
-                    onDismiss = viewModel::completeSessionOnboarding,
-                    modifier = Modifier.zIndex(2f),
-                )
-
-            else -> Unit
         }
     }
 }
@@ -562,11 +555,10 @@ private fun ManagementLoadingDialog(
             }
         },
         confirmButton = {},
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MiuixTheme.colorScheme.surface,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreenContent(
     routeState: MainScreenRouteState,
@@ -578,20 +570,10 @@ private fun MainScreenContent(
     val txtTitle = rememberText(SessionTexts.MAIN_TITLE_SESSIONS)
     val txtAddSession = rememberText(SessionTexts.MAIN_ADD_SESSION)
 
-    Scaffold(
+    MiuixScaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = txtTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                },
+            MiuixSmallTopAppBar(
+                title = txtTitle,
                 navigationIcon = {
                     IconButton(onClick = routeState::openSettings) {
                         Icon(
@@ -675,6 +657,7 @@ private fun MainScreenDialogs(
     newSessionPrefill: NewSessionPrefill,
     sessionDataList: List<SessionData>,
     groups: List<DeviceGroup>,
+    themeMode: ThemeMode,
 ) {
     if (showAddDialog) {
         val editingSession =
@@ -712,6 +695,9 @@ private fun MainScreenDialogs(
                 onNavigateToAdbKeys = {
                     routeState.navigateToSettings(MainScreenSettingsDestination.ADB_KEYS)
                 },
+                onNavigateToLocalAdb = {
+                    routeState.navigateToSettings(MainScreenSettingsDestination.LOCAL_ADB)
+                },
                 onNavigateToLogManagement = {
                     routeState.navigateToSettings(MainScreenSettingsDestination.LOG_MANAGEMENT)
                 },
@@ -728,7 +714,10 @@ private fun MainScreenDialogs(
         }
 
         MainScreenSettingsDestination.ABOUT -> {
-            AboutScreen(onBack = routeState::returnToSettingsRoot)
+            AboutScreen(
+                themeMode = themeMode,
+                onBack = routeState::returnToSettingsRoot,
+            )
         }
 
         MainScreenSettingsDestination.APPEARANCE -> {
@@ -747,6 +736,7 @@ private fun MainScreenDialogs(
 
         MainScreenSettingsDestination.LOG_MANAGEMENT -> {
             LogManagementScreen(
+                themeMode = themeMode,
                 onDismiss = routeState::returnToSettingsRoot,
             )
         }
@@ -754,6 +744,7 @@ private fun MainScreenDialogs(
         MainScreenSettingsDestination.GROUP_MANAGEMENT -> {
             GroupManagementDialog(
                 groups = groups,
+                themeMode = themeMode,
                 onDismiss = routeState::returnToSettingsRoot,
                 onAddGroup = viewModel::addGroup,
                 onUpdateGroup = viewModel::updateGroup,
@@ -762,7 +753,10 @@ private fun MainScreenDialogs(
         }
 
         MainScreenSettingsDestination.ADB_KEYS -> {
-            AdbKeyManagementDialog(onDismiss = routeState::returnToSettingsRoot)
+            AdbKeyManagementDialog(
+                themeMode = themeMode,
+                onDismiss = routeState::returnToSettingsRoot,
+            )
         }
 
         MainScreenSettingsDestination.BACKUP_RESTORE -> {
@@ -777,6 +771,13 @@ private fun MainScreenDialogs(
                 settings = viewModel.settings.collectAsState().value,
                 onBack = routeState::returnToSettingsRoot,
                 onUpdateSettings = viewModel::updateSettings,
+            )
+        }
+
+        MainScreenSettingsDestination.LOCAL_ADB -> {
+            LocalAdbSettingsScreen(
+                viewModel = viewModel,
+                onBack = routeState::returnToSettingsRoot,
             )
         }
     }

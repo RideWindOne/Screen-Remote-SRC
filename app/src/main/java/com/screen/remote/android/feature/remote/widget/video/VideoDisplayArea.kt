@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
@@ -40,6 +41,7 @@ fun VideoDisplayArea(
     videoHeight: Int,
     compatibilityFrame: Bitmap?,
     configuration: android.content.res.Configuration,
+    isMirrorMode: Boolean = false,
     onSurfaceHolderChanged: (SurfaceHolder?) -> Unit,
     onRenderSurfaceChanged: (Surface?) -> Unit,
     videoDecoderManager: VideoDecoderManager,
@@ -60,14 +62,42 @@ fun VideoDisplayArea(
             }
         }
 
-    DisposableEffect(touchDispatcher, videoWidth, videoHeight) {
+    DisposableEffect(touchDispatcher, videoWidth, videoHeight, isMirrorMode) {
         onDispose {
             touchDispatcher.cancelActivePointers(videoWidth, videoHeight)
         }
     }
 
     val handleTouch: (View, android.view.MotionEvent) -> Boolean = { view, event ->
-        touchDispatcher.handle(view, event, videoWidth, videoHeight)
+        touchDispatcher.handle(view, event, videoWidth, videoHeight, isMirrorMode = isMirrorMode)
+    }
+
+    val handleGenericMotion: (View, android.view.MotionEvent) -> Boolean = { view, event ->
+        if (event.actionMasked == android.view.MotionEvent.ACTION_SCROLL &&
+            videoWidth > 0 && videoHeight > 0 && view.width > 0 && view.height > 0
+        ) {
+            val maxX = (videoWidth - 1).coerceAtLeast(0)
+            val maxY = (videoHeight - 1).coerceAtLeast(0)
+            val xClamped = (event.x / view.width * videoWidth).toInt().coerceIn(0, maxX)
+            val x = if (isMirrorMode) maxX - xClamped else xClamped
+            val y = (event.y / view.height * videoHeight).toInt().coerceIn(0, maxY)
+            val vScroll = event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)
+            val rawHScroll = event.getAxisValue(android.view.MotionEvent.AXIS_HSCROLL)
+            val hScroll = if (isMirrorMode) -rawHScroll else rawHScroll
+            val buttons = event.buttonState
+            controlViewModel.sendScrollEvent(
+                x = x,
+                y = y,
+                screenWidth = videoWidth,
+                screenHeight = videoHeight,
+                hScroll = hScroll,
+                vScroll = vScroll,
+                buttons = buttons,
+            )
+            true
+        } else {
+            false
+        }
     }
 
     Box(
@@ -84,6 +114,7 @@ fun VideoDisplayArea(
         val matchHeightFirst = videoAspectRatio < containerAspectRatio
 
         val useFullScreen = sessionData?.config?.let { it.useFullScreen && !it.gameMode } ?: false
+        val shouldUseTextureView = useFullScreen
 
         Box(
             modifier =
@@ -95,7 +126,15 @@ fun VideoDisplayArea(
                     )
                     .onGloballyPositioned { containerSize = it.size },
         ) {
-            if (sessionData?.config?.compatibilityMode == true) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = if (isMirrorMode) -1f else 1f
+                        },
+            ) {
+                if (sessionData?.config?.compatibilityMode == true) {
                 AndroidView(
                     factory = { context ->
                         ImageView(context).apply {
@@ -105,6 +144,7 @@ fun VideoDisplayArea(
                     },
                     update = { imageView ->
                         imageView.setAccessibleOnTouchListener(handleTouch)
+                        imageView.setOnGenericMotionListener(handleGenericMotion)
                         if (compatibilityFrame == null) {
                             imageView.setImageDrawable(null)
                         } else {
@@ -135,7 +175,7 @@ fun VideoDisplayArea(
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else if (useFullScreen) {
+            } else if (shouldUseTextureView) {
                 var renderSurface by remember { mutableStateOf<Surface?>(null) }
 
                 DisposableEffect(Unit) {
@@ -163,6 +203,7 @@ fun VideoDisplayArea(
                         onRenderSurfaceChanged(null)
                     },
                     onTouch = handleTouch,
+                    onGenericMotion = handleGenericMotion,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -181,10 +222,12 @@ fun VideoDisplayArea(
                         onSurfaceHolderChanged(null)
                     },
                     onTouch = handleTouch,
+                    onGenericMotion = handleGenericMotion,
                 )
             }
-
-            overlayContent()
         }
+
+        overlayContent()
     }
+}
 }

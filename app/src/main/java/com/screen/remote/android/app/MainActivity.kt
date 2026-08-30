@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,11 +14,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModelProvider
 import com.screen.remote.android.app.deeplink.ScreenRemoteDeepLink
@@ -75,8 +79,8 @@ class MainActivity : ComponentActivity(), RemoteHardwareKeyEventHost {
             method.invoke(null, this)
         }
 
-        // 设置 Edge-to-Edge（手动管理，不使用 enableEdgeToEdge()）
-        ApiCompatHelper.setDecorFitsSystemWindows(window, decorFitsSystemWindows = false)
+        // 普通页面必须避开系统栏；远程画面进入全屏时再临时启用 edge-to-edge。
+        ApiCompatHelper.setDecorFitsSystemWindows(window, decorFitsSystemWindows = true)
 
         setContent {
             // 获取 SettingsViewModel 以读取主题和语言设置
@@ -133,6 +137,7 @@ class MainActivity : ComponentActivity(), RemoteHardwareKeyEventHost {
                         DebugLogOverlay(
                             enabled = settings.enableDebugMode && canDrawOverlays && !runtimeLoggingSuppressed,
                         )
+                        DebugComposeViewRegistration()
                     }
                 }
             }
@@ -155,5 +160,33 @@ class MainActivity : ComponentActivity(), RemoteHardwareKeyEventHost {
         pendingDeepLink.value = parsed
         intent = Intent(source).setData(null)
         LogManager.i("DeepLink", "Accepted Screen Remote URL: $data")
+    }
+}
+
+/**
+ * Debug-only hook: registers the current Compose view with the debug semantics
+ * exporter (debug source set) so `dump_semantics` can dump the UI tree via
+ * logcat. No-op on release builds via reflection failure.
+ */
+@Composable
+private fun DebugComposeViewRegistration() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val registered =
+            runCatching {
+                val exporterClass = Class.forName("com.screen.remote.android.debug.DebugSemanticsExporter")
+                val register = exporterClass.getMethod("register", View::class.java)
+                register.invoke(null, view)
+                true
+            }.getOrDefault(false)
+        onDispose {
+            if (registered) {
+                runCatching {
+                    val exporterClass = Class.forName("com.screen.remote.android.debug.DebugSemanticsExporter")
+                    val unregister = exporterClass.getMethod("unregister", View::class.java)
+                    unregister.invoke(null, view)
+                }
+            }
+        }
     }
 }

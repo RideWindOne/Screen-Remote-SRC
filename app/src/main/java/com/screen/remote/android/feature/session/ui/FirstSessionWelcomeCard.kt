@@ -44,14 +44,14 @@ import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
+import com.screen.remote.android.core.designsystem.miuix.MiuixActionButtons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -231,12 +231,11 @@ internal fun SessionOnboardingPager(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = 6.dp),
             )
-            TextButton(
+            MiuixTextButton(
+                text = actionText,
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-            ) {
-                Text(actionText, fontWeight = FontWeight.SemiBold)
-            }
+                colors = MiuixActionButtons.primaryColors(),
+            )
         }
     }
 }
@@ -248,14 +247,13 @@ private fun WelcomePageCard(
     pageCount: Int,
     isDark: Boolean,
 ) {
-    Card(
+    MiuixCard(
         modifier =
             Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = onboardingCardColor()),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+        cornerRadius = 28.dp,
+        colors = MiuixCardDefaults.defaultColors(color = onboardingCardColor()),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             WelcomeSparkles(

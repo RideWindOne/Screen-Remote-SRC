@@ -45,7 +45,7 @@ object LogTexts {
     val LOG_FILE_TOO_LARGE_MESSAGE =
         TextPair(
             "日志文件超过 1MB，无法直接查看。\n\n建议先清理旧日志，然后重现问题以生成新的日志文件。",
-            "Log file exceeds 1MB and cannot be viewed directly.\n\nPlease clear old logs first, then reproduce the issue to generate a new log file.",
+            "Log exceeds 1MB and cannot open directly.\n\nClear old logs and reproduce the issue to capture a fresh log.",
         )
     val LOG_CLEAR_AND_RETRY = TextPair("清理日志", "Clear Logs")
     val LOG_NO_RESULTS = TextPair("未找到匹配的日志", "No matching logs found")
@@ -53,7 +53,7 @@ object LogTexts {
     val LOG_SIZE_LABEL = TextPair("大小", "Size")
     val LOG_MODIFIED_LABEL = TextPair("最后修改", "Modified")
     val LOG_DELETE_CONFIRM_TITLE = TextPair("删除日志文件", "Delete Log File")
-    val LOG_DELETE_CONFIRM_MESSAGE = TextPair("确定要删除 %s 吗？", "Are you sure you want to delete %s?")
+    val LOG_DELETE_CONFIRM_MESSAGE = TextPair("确定要删除 %s 吗？", "Delete %s?")
     val LOG_DELETE_BUTTON = TextPair("删除", "Delete")
     val LOG_REFRESH_BUTTON = TextPair("刷新", "Refresh")
     val LOG_STATS_TITLE = TextPair("日志文件统计", "Log Statistics")
@@ -71,8 +71,8 @@ object LogTexts {
     val LOG_INIT_FILE_FAILED = TextPair("初始化日志文件失败", "Failed to initialize log file")
     val LOG_CLOSE_FILE_FAILED = TextPair("关闭日志文件失败", "Failed to close log file")
     val LOG_WRITE_FAILED = TextPair("写入日志失败", "Failed to write log")
-    val LOG_DELETE_FILE_FAILED = TextPair("删除日志文件失败", "Failed to delete log file")
-    val LOG_DELETE_FILE_SUCCESS = TextPair("删除日志文件成功", "Log file deleted successfully")
+    val LOG_DELETE_FILE_FAILED = TextPair("删除日志文件失败", "Failed to delete log")
+    val LOG_DELETE_FILE_SUCCESS = TextPair("删除日志文件成功", "Log deleted")
     val LOG_READ_FILE_FAILED = TextPair("读取日志文件失败", "Failed to read log file")
     val LOG_READ_FILE_ERROR = TextPair("读取日志文件失败", "Failed to read log file")
 
@@ -80,7 +80,7 @@ object LogTexts {
     val DIALOG_CLEAR_LOGS_MESSAGE =
         TextPair(
             "这将永久删除所有日志文件。此操作不可撤销！",
-            "This will permanently delete all log files. This action cannot be undone!",
+            "All log files will be permanently deleted. Cannot be undone!",
         )
     val DIALOG_CLEAR_LOGS_CONFIRM = TextPair("清除", "Clear")
 }

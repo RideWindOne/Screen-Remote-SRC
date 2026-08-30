@@ -93,9 +93,17 @@ import com.screen.remote.android.infrastructure.scrcpy.protocol.VideoStream
 import com.screen.remote.android.infrastructure.scrcpy.session.model.DecoderResolutionRecoveryRequest
 import com.screen.remote.android.infrastructure.scrcpy.session.model.VideoResolutionRecoverySource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+
+private data class HardwareKeyEventData(
+    val keyCode: Int,
+    val action: Int,
+    val metaState: Int,
+    val repeat: Int,
+)
 
 private data class RemoteLayoutInspectorUiState(
     val isLoading: Boolean,
@@ -230,6 +238,7 @@ private data class RemoteDisplayScreenRouteState(
     val videoAspectRatio: Float,
     val videoWidth: Int,
     val videoHeight: Int,
+    val isMirrorMode: Boolean,
     val onVideoMetricsChanged: (Int, Int, Float) -> Unit,
 )
 
@@ -338,6 +347,7 @@ private fun rememberRemoteDisplayScreenRouteState(
     var videoAspectRatio by remember { mutableFloatStateOf(9f / 16f) }
     var videoWidth by remember { mutableIntStateOf(0) }
     var videoHeight by remember { mutableIntStateOf(0) }
+    var isMirrorMode by remember { mutableStateOf(false) }
     val deviceResolutionAdaptedState = remember { mutableStateOf(false) }
 
     LaunchedEffect(resolvedSessionData?.config?.compatibilityMode, videoResolution) {
@@ -376,7 +386,8 @@ private fun rememberRemoteDisplayScreenRouteState(
             videoStream = videoStream,
             surfaceHolder = surfaceHolder,
             renderSurface = renderSurface,
-            usePersistentSurface = resolvedSessionData?.config?.let { it.useFullScreen && !it.gameMode } ?: false,
+            usePersistentSurface =
+                resolvedSessionData?.config?.let { it.useFullScreen && !it.gameMode } ?: false,
             lifecycleState = lifecycleState,
             onVideoSizeChanged = { width, height, aspectRatio ->
                 videoWidth = width
@@ -469,6 +480,17 @@ private fun rememberRemoteDisplayScreenRouteState(
                     )
                 },
                 isDeviceResolutionAdapted = { deviceResolutionAdaptedState.value },
+                toggleMirrorMode = {
+                    isMirrorMode = !isMirrorMode
+                    val message =
+                        if (isMirrorMode) {
+                            RemoteTexts.REMOTE_MIRROR_MODE_ENABLED.get()
+                        } else {
+                            RemoteTexts.REMOTE_MIRROR_MODE_DISABLED.get()
+                        }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                },
+                isMirrorMode = { isMirrorMode },
                 disconnect = {
                     connectionViewModel.clearConnectStatus()
                     connectionViewModel.disconnectFromDevice()
@@ -563,6 +585,7 @@ private fun rememberRemoteDisplayScreenRouteState(
         videoAspectRatio = videoAspectRatio,
         videoWidth = videoWidth,
         videoHeight = videoHeight,
+        isMirrorMode = isMirrorMode,
         onVideoMetricsChanged = { width, height, aspectRatio ->
             videoWidth = width
             videoHeight = height
@@ -668,11 +691,13 @@ private fun RemoteDisplayScreenEffects(
     DisposableEffect(Unit) {
         val activity = context as? ComponentActivity
         activity?.window?.let { window ->
+            ApiCompatHelper.setDecorFitsSystemWindows(window, decorFitsSystemWindows = false)
             ApiCompatHelper.setFullScreen(window, true)
         }
         onDispose {
             activity?.window?.let { window ->
                 ApiCompatHelper.setFullScreen(window, false)
+                ApiCompatHelper.setDecorFitsSystemWindows(window, decorFitsSystemWindows = true)
             }
         }
     }
@@ -786,6 +811,24 @@ private fun RemoteDisplayScreenEffects(
         }
     }
 
+    val hardwareKeyEvents = remember { Channel<HardwareKeyEventData>(Channel.UNLIMITED) }
+    LaunchedEffect(hardwareKeyEvents, controlViewModel) {
+        for (event in hardwareKeyEvents) {
+            controlViewModel.sendKeyEvent(
+                keyCode = event.keyCode,
+                action = event.action,
+                metaState = event.metaState,
+                repeat = event.repeat,
+            ).onFailure { error ->
+                LogManager.e(
+                    LogTags.REMOTE_DISPLAY,
+                    "Failed to forward hardware volume key: keyCode=${event.keyCode} action=${event.action}: ${error.message}",
+                    error,
+                )
+            }
+        }
+    }
+
     val hardwareKeyEventHost = context as? RemoteHardwareKeyEventHost
     DisposableEffect(hardwareKeyEventHost, routeState.connectionState) {
         val captureVolumeKeys = routeState.connectionState is ConnectionState.Connected
@@ -818,20 +861,14 @@ private fun RemoteDisplayScreenEffects(
                             else -> false
                         }
 
-                    scope.launch {
-                        controlViewModel.sendKeyEvent(
+                    hardwareKeyEvents.trySend(
+                        HardwareKeyEventData(
                             keyCode = remoteKeyCode,
                             action = action,
                             metaState = metaState,
                             repeat = repeatCount,
-                        ).onFailure { error ->
-                            LogManager.e(
-                                LogTags.REMOTE_DISPLAY,
-                                "Failed to forward hardware volume key: keyCode=$remoteKeyCode action=$action: ${error.message}",
-                                error,
-                            )
-                        }
-                    }
+                        ),
+                    )
                     if (action == KeyEvent.ACTION_UP) {
                         passCurrentPressToLocal = false
                     }
@@ -901,6 +938,7 @@ private fun RemoteDisplayScreenContent(
                 videoHeight = routeState.videoHeight,
                 compatibilityFrame = routeState.compatibilityFrame,
                 configuration = configuration,
+                isMirrorMode = routeState.isMirrorMode,
                 onSurfaceHolderChanged = routeState.onSurfaceHolderChanged,
                 onRenderSurfaceChanged = routeState.onRenderSurfaceChanged,
                 videoDecoderManager = routeState.videoDecoderManager,

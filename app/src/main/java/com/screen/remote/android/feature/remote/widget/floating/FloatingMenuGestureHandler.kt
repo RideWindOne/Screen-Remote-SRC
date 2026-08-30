@@ -17,6 +17,8 @@ data class FloatingMenuActions(
     val captureTargetDeviceScreenshot: suspend () -> Result<String>,
     val toggleDeviceResolutionAdaptation: suspend () -> Result<Boolean>,
     val isDeviceResolutionAdapted: () -> Boolean,
+    val toggleMirrorMode: () -> Unit,
+    val isMirrorMode: () -> Boolean,
     val disconnect: suspend () -> Unit,
     val showKeyboardInput: () -> Unit,
     val requestUploadFilePicker: () -> Unit,

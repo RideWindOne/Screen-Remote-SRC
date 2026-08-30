@@ -48,8 +48,6 @@ import androidx.compose.ui.unit.dp
 import com.screen.remote.android.core.designsystem.component.AppDivider
 import com.screen.remote.android.core.i18n.ManagementTexts
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -145,12 +143,10 @@ internal fun SessionManagementProcessPage(
         if (!cacheReady || localHelperJar == null) return@LaunchedEffect
         val canKeepCurrentContent = processSnapshot.entries.isNotEmpty() && processSnapshot.errorMessage == null
         processRefreshing = true
-        val (nextSnapshot, nextMemorySnapshot) =
-            coroutineScope {
-                val processDeferred = async { loadProcessListSnapshot(localHelperJar) }
-                val memoryDeferred = async { loadProcessMemorySnapshot() }
-                processDeferred.await() to memoryDeferred.await()
-            }
+        // These commands share one ADB shell transport. Keep the helper response contiguous so
+        // meminfo output cannot be interleaved into the tab-delimited process protocol.
+        val nextSnapshot = loadProcessListSnapshot(localHelperJar)
+        val nextMemorySnapshot = loadProcessMemorySnapshot()
         processRefreshing = false
         nextMemorySnapshot?.let { processMemorySnapshot = it }
         if (nextSnapshot.errorMessage != null && canKeepCurrentContent) {
@@ -414,12 +410,8 @@ private fun SessionManagementProcessMemoryCard(
     appProcessCount: String,
     progress: Float,
 ) {
-    Surface(
+    SessionManagementCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
     ) {
         Column(
             modifier =
@@ -543,12 +535,8 @@ private fun SessionManagementProcessListHeader(
     onSearchQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,
 ) {
-    Surface(
+    SessionManagementCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = SessionManagementCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
     ) {
         Column(
             modifier =
@@ -595,10 +583,8 @@ private fun SessionManagementProcessStatTile(
     value: String,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    SessionManagementCard(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.background,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

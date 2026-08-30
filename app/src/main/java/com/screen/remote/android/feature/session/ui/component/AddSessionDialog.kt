@@ -43,8 +43,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.screen.remote.android.core.common.AppColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -55,7 +56,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -225,8 +227,9 @@ private class EditableSessionAddress(
 }
 
 private class SessionAddressDialogState(source: SessionDialogState) {
+    val isLocalDevice: Boolean = source.isLocalDevice
     var deviceType by mutableStateOf(source.deviceType)
-    var host by mutableStateOf(source.host)
+    var host by mutableStateOf(if (source.isLocalDevice) "127.0.0.1" else source.host)
     var port by mutableStateOf(source.port)
     var usbSerialNumber by mutableStateOf(source.usbSerialNumber)
     var backupAddresses by mutableStateOf(
@@ -241,6 +244,7 @@ private class SessionAddressDialogState(source: SessionDialogState) {
     var selectedBackupMdnsAddressIndex by mutableStateOf<Int?>(null)
     var selectedBackupTcpAddressIndex by mutableStateOf<Int?>(null)
     fun selectDeviceType(type: SessionDeviceType) {
+        if (isLocalDevice) return
         deviceType = type
         when (type) {
             SessionDeviceType.USB -> port = "0"
@@ -265,11 +269,11 @@ private class SessionAddressDialogState(source: SessionDialogState) {
     }
 
     fun applyTo(target: SessionDialogState) {
-        target.deviceType = deviceType
-        target.host = host
+        target.deviceType = if (isLocalDevice) SessionDeviceType.TCP else deviceType
+        target.host = if (isLocalDevice) "127.0.0.1" else host
         target.port = port
         target.updateUsbSerialNumber(usbSerialNumber)
-        if (deviceType == SessionDeviceType.MDNS) {
+        if (deviceType == SessionDeviceType.MDNS && !isLocalDevice) {
             target.updateMdnsServiceName(host)
         }
         target.backupEndpoints = backupAddresses.mapNotNull {
@@ -428,10 +432,9 @@ private fun AddSessionDialogOverlays(
 private fun SessionDialogSection(title: String, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionTitle(title)
-        Card(
+        MiuixCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = SessionDialogSectionShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            cornerRadius = AppDimens.cardCornerRadius,
         ) { content() }
     }
 }
@@ -547,18 +550,19 @@ private fun SessionAddressOverlay(
         leftButtonText = CommonTexts.BUTTON_CANCEL.get(),
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(
+                MiuixTextButton(
+                    text = CommonTexts.BUTTON_SAVE.get(),
                     onClick = {
                         editorState.applyTo(state)
                         state.showSessionAddressDialog = false
                     },
-                ) {
-                    Text(
-                        text = CommonTexts.BUTTON_SAVE.get(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                    colors =
+                        MiuixButtonDefaults.textButtonColors(
+                            color = Color.Transparent,
+                            disabledColor = Color.Transparent,
+                            textColor = MaterialTheme.colorScheme.primary,
+                        ),
+                )
                 IconButton(onClick = editorState::addBackupEndpoint) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -623,10 +627,9 @@ private fun PrimarySessionAddressCard(
     mdnsTcpLoading: Boolean,
     onTcpDevicesClick: () -> Unit,
 ) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = SessionDialogSectionShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         SessionAddressCardHeader(title = SessionTexts.LABEL_PRIMARY_ENDPOINT.get())
         AppDivider()
@@ -647,7 +650,9 @@ private fun SessionAddressDeviceTypeDropdownRow(state: SessionAddressDialogState
     LabeledDropdownRow(
         label = SessionTexts.LABEL_DEVICE_TYPE.get(), trailingText = state.deviceType.displayText(),
         onClick = {
-            state.showDeviceTypeMenu = true
+            if (!state.isLocalDevice) {
+                state.showDeviceTypeMenu = true
+            }
         },
         helpText = SessionTexts.HELP_DEVICE_TYPE.get(),
     ) {
@@ -859,14 +864,14 @@ internal fun selectedTcpMdnsServiceIndex(
 
 @Composable
 private fun TcpMdnsServiceItem(service: MdnsDiscoveredTcpService, isSelected: Boolean, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(AppDimens.cardCornerRadius))
-            .clickable(enabled = !service.confirming) {
-                onClick()
-            },
-        color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp, shadowElevation = 0.5.dp,
+    MiuixCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = !service.confirming) {
+                    onClick()
+                },
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Row(
             modifier = Modifier
@@ -1004,11 +1009,15 @@ private fun PrimarySessionAddressEditor(
 
             SessionDeviceType.TCP -> {
                 LabeledTextField(
-                    label = SessionTexts.LABEL_HOST.get(), value = state.host,
+                    label = SessionTexts.LABEL_HOST.get(),
+                    value = if (state.isLocalDevice) "127.0.0.1" else state.host,
                     onValueChange = {
-                        state.host = it
+                        if (!state.isLocalDevice) {
+                            state.host = it
+                        }
                     },
-                    placeholder = PlaceholderTexts.HOST, helpText = SessionTexts.HELP_HOST.get(),
+                    placeholder = PlaceholderTexts.HOST,
+                    helpText = SessionTexts.HELP_HOST.get(),
                 )
                 AppDivider()
                 LabeledTextField(
@@ -1091,17 +1100,16 @@ private fun SessionAddressItemEditor(
     onMdnsServicesClick: () -> Unit,
     onTcpDevicesClick: () -> Unit,
 ) {
-    Card(
+    MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = SessionDialogSectionShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         SessionAddressCardHeader(title = SessionTexts.LABEL_BACKUP_ENDPOINT.get()) {
             IconButton(onClick = onRemove) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
                     contentDescription = SessionTexts.ACTION_REMOVE_ENDPOINT.get(),
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = AppColors.warning,
                 )
             }
         }
@@ -1366,14 +1374,14 @@ internal fun MdnsDiscoveredConnectService.requiresPairingPrompt(): Boolean = req
 
 @Composable
 private fun MdnsServiceItem(service: MdnsDiscoveredConnectService, isSelected: Boolean, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(AppDimens.cardCornerRadius))
-            .clickable(enabled = !service.confirming) {
-                onClick()
-            },
-        color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp, shadowElevation = 0.5.dp,
+    MiuixCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = !service.confirming) {
+                    onClick()
+                },
+        cornerRadius = AppDimens.cardCornerRadius,
     ) {
         Row(
             modifier = Modifier

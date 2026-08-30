@@ -38,6 +38,7 @@ class VideoDecoderManager(
 
     var isDecoderStarting: Boolean = false
         private set
+    private var hasLoggedResumeSurfaceInvalid = false
 
     fun performanceSnapshot(): VideoPerformanceSnapshot = performanceCounters.snapshot()
 
@@ -175,9 +176,10 @@ class VideoDecoderManager(
                             "Full screen mode keeps Texture Surface, skips dummy Surface switching"
                         )
                     } else {
+                        decoder.setSurface(null)
                         LogManager.w(
                             LogTags.REMOTE_DISPLAY,
-                            "Full screen mode Surface is not available, do not switch to dummy Surface yet"
+                            "Full screen mode Surface is not available, switching to dummy Surface"
                         )
                     }
                 } else {
@@ -188,6 +190,9 @@ class VideoDecoderManager(
 
             Lifecycle.Event.ON_RESUME -> {
                 if (activeSurface != null && activeSurface.isValid) {
+                    if (hasLoggedResumeSurfaceInvalid) {
+                        hasLoggedResumeSurfaceInvalid = false
+                    }
                     LogManager.d(LogTags.REMOTE_DISPLAY, RemoteTexts.REMOTE_RESUME_TO_FOREGROUND.english)
                     decoder.setSurface(activeSurface)
                     kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
@@ -198,10 +203,14 @@ class VideoDecoderManager(
                         }
                     }
                 } else {
-                    LogManager.w(
-                        LogTags.REMOTE_DISPLAY,
-                        RemoteTexts.REMOTE_FOREGROUND_RESUME_INVALID_SURFACE.english,
-                    )
+                    if (!hasLoggedResumeSurfaceInvalid) {
+                        LogManager.w(
+                            LogTags.REMOTE_DISPLAY,
+                            RemoteTexts.REMOTE_FOREGROUND_RESUME_INVALID_SURFACE.english,
+                        )
+                        hasLoggedResumeSurfaceInvalid = true
+                    }
+                    decoder.setSurface(null)
                 }
             }
 

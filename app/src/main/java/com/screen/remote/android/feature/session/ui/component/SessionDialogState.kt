@@ -8,6 +8,7 @@ import com.screen.remote.android.app.deeplink.NewSessionPrefill
 import com.screen.remote.android.core.common.constants.NetworkConstants
 import com.screen.remote.android.core.common.constants.ScrcpyConstants
 import com.screen.remote.android.core.common.util.DeviceTransportSerial
+import com.screen.remote.android.core.common.util.formatHostPort
 import com.screen.remote.android.core.common.util.normalizeEndpointHost
 import com.screen.remote.android.core.data.repository.SessionData
 import com.screen.remote.android.core.data.repository.toData
@@ -16,7 +17,6 @@ import com.screen.remote.android.core.domain.model.ConnectionTransport
 import com.screen.remote.android.core.domain.model.DeviceCapabilityCache
 import com.screen.remote.android.core.domain.model.ScrcpyConfig
 import com.screen.remote.android.core.domain.model.ScrcpyTunnelMode
-import com.screen.remote.android.core.domain.model.formatSessionAddress
 import com.screen.remote.android.core.domain.model.parseSessionAddressCandidate
 import com.screen.remote.android.core.domain.model.parseTcpHostPort
 import com.screen.remote.android.core.domain.model.toAddressEndpoint
@@ -37,6 +37,7 @@ class SessionDialogState(
         sessionData?.toConnectionCandidates()?.minByOrNull(ConnectionCandidate::priority)
             ?: initialPrefill.address?.let(::parseSessionAddressCandidate)
     var deviceType by mutableStateOf(SessionDeviceType.from(sessionData, initialPrimaryCandidate))
+    val isLocalDevice: Boolean = sessionData?.isLocalDevice ?: false
 
     // 基本信息
     var sessionName by mutableStateOf(
@@ -252,6 +253,7 @@ class SessionDialogState(
             capabilityCache =
                 capabilityCache,
             groupIds = selectedGroupIds,
+            isLocalDevice = isLocalDevice,
         )
     }
 
@@ -331,19 +333,13 @@ class SessionDialogState(
                 if (displayHost.isBlank()) {
                     ""
                 } else {
-                    formatSessionAddress(ConnectionTransport.TCP, normalizeEndpointHost(displayHost), displayPort)
+                    formatHostPort(normalizeEndpointHost(displayHost), displayPort)
                 }
             }
 
-            SessionDeviceType.USB -> formatSessionAddress(
-                ConnectionTransport.USB,
-                normalizeUsbSerial(usbSerialNumber.ifBlank { "..." })
-            )
+            SessionDeviceType.USB -> normalizeUsbSerial(usbSerialNumber.ifBlank { "..." })
 
-            SessionDeviceType.MDNS -> formatSessionAddress(
-                ConnectionTransport.MDNS,
-                normalizeMdnsServiceName(host.ifBlank { "..." })
-            )
+            SessionDeviceType.MDNS -> DeviceTransportSerial.mdnsDeviceSerial(host.ifBlank { "..." })
         }
 
     fun selectDeviceType(type: SessionDeviceType) {

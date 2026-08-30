@@ -125,15 +125,15 @@ class ConnectionMetadataReader(
             VideoDebugLog.d(LogTags.SCRCPY_CLIENT) { "Device name: $deviceName" }
             VideoDebugLog.d(LogTags.SCRCPY_PACKET) { "video device meta: ${hex(deviceNameBytes, limit = 32)}" }
 
-            val codecId = dis.readInt().also {
+            val codecId = dis.readVideoMetadataInt("codec_id").also {
                 VideoDebugLog.d(LogTags.SCRCPY_PACKET) {
                     "video stream codec: codec=0x${it.toString(16).padStart(8, '0')}"
                 }
             }
 
-            val sessionFlags = dis.readInt()
-            val width = dis.readInt()
-            val height = dis.readInt()
+            val sessionFlags = dis.readVideoMetadataInt("session_flags")
+            val width = dis.readVideoMetadataInt("width")
+            val height = dis.readVideoMetadataInt("height")
 
             VideoDebugLog.d(LogTags.SCRCPY_CLIENT) { "Codec ID: 0x${codecId.toString(16).padStart(8, '0')}" }
             VideoDebugLog.d(LogTags.SCRCPY_CLIENT) { "${RemoteTexts.SCRCPY_VIDEO_RESOLUTION.english}: ${width}x$height" }
@@ -218,6 +218,15 @@ class ConnectionMetadataReader(
         const val SESSION_META_FLAG = 0x80000000.toInt()
     }
 }
+
+internal fun DataInputStream.readVideoMetadataInt(field: String): Int =
+    try {
+        readInt()
+    } catch (error: EOFException) {
+        throw EOFException("video:$field EOF before complete 4-byte field").apply {
+            initCause(error)
+        }
+    }
 
 internal fun videoCodecFromId(codecId: Int): String? =
     when (codecId) {

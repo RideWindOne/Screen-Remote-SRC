@@ -4,7 +4,7 @@ import android.view.MotionEvent
 import android.view.View
 import com.screen.remote.android.infrastructure.scrcpy.connection.TouchAction
 
-private data class RemoteTouchPoint(
+internal data class RemoteTouchPoint(
     val x: Int,
     val y: Int,
 )
@@ -35,6 +35,7 @@ internal class RemoteTouchEventDispatcher(
         event: MotionEvent,
         deviceWidth: Int,
         deviceHeight: Int,
+        isMirrorMode: Boolean = false,
     ): Boolean {
         if (deviceWidth <= 0 || deviceHeight <= 0 || view.width <= 0 || view.height <= 0) {
             return false
@@ -45,7 +46,7 @@ internal class RemoteTouchEventDispatcher(
             view.requestUnbufferedDispatch(event)
         }
 
-        extractLatestEventData(event, view, deviceWidth, deviceHeight)
+        extractLatestEventData(event, view, deviceWidth, deviceHeight, isMirrorMode)
         releaseDisappearedPointers(deviceWidth, deviceHeight)
 
         if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
@@ -72,7 +73,7 @@ internal class RemoteTouchEventDispatcher(
             val remotePoint =
                 eventRemotePoints[endedPointerId]
                     ?: activeRemotePoints[endedPointerId]
-                    ?: toRemotePoint(event, event.actionIndex, view, deviceWidth, deviceHeight)
+                    ?: toRemotePoint(event, event.actionIndex, view, deviceWidth, deviceHeight, isMirrorMode)
             releasePointer(endedPointerId, remotePoint, deviceWidth, deviceHeight)
         }
 
@@ -95,6 +96,7 @@ internal class RemoteTouchEventDispatcher(
         view: View,
         deviceWidth: Int,
         deviceHeight: Int,
+        isMirrorMode: Boolean,
     ) {
         eventPointerIds.clear()
         eventRemotePoints.clear()
@@ -102,7 +104,8 @@ internal class RemoteTouchEventDispatcher(
         for (index in 0 until event.pointerCount) {
             val pointerId = event.getPointerId(index)
             eventPointerIds += pointerId
-            eventRemotePoints[pointerId] = toRemotePoint(event, index, view, deviceWidth, deviceHeight)
+            eventRemotePoints[pointerId] =
+                toRemotePoint(event, index, view, deviceWidth, deviceHeight, isMirrorMode)
         }
     }
 
@@ -231,17 +234,34 @@ internal class RemoteTouchEventDispatcher(
         view: View,
         deviceWidth: Int,
         deviceHeight: Int,
+        isMirrorMode: Boolean = false,
     ): RemoteTouchPoint =
-        RemoteTouchPoint(
-            x =
-                (event.getX(pointerIndex) / view.width * deviceWidth)
-                    .toInt()
-                    .coerceIn(0, deviceWidth - 1),
-            y =
-                (event.getY(pointerIndex) / view.height * deviceHeight)
-                    .toInt()
-                    .coerceIn(0, deviceHeight - 1),
+        calculateRemoteTouchPoint(
+            rawX = event.getX(pointerIndex),
+            rawY = event.getY(pointerIndex),
+            viewWidth = view.width,
+            viewHeight = view.height,
+            deviceWidth = deviceWidth,
+            deviceHeight = deviceHeight,
+            isMirrorMode = isMirrorMode,
         )
+}
+
+internal fun calculateRemoteTouchPoint(
+    rawX: Float,
+    rawY: Float,
+    viewWidth: Int,
+    viewHeight: Int,
+    deviceWidth: Int,
+    deviceHeight: Int,
+    isMirrorMode: Boolean = false,
+): RemoteTouchPoint {
+    val maxX = (deviceWidth - 1).coerceAtLeast(0)
+    val maxY = (deviceHeight - 1).coerceAtLeast(0)
+    val xClamped = if (viewWidth > 0) (rawX / viewWidth * deviceWidth).toInt().coerceIn(0, maxX) else 0
+    val x = if (isMirrorMode) maxX - xClamped else xClamped
+    val y = if (viewHeight > 0) (rawY / viewHeight * deviceHeight).toInt().coerceIn(0, maxY) else 0
+    return RemoteTouchPoint(x = x, y = y)
 }
 
 /**

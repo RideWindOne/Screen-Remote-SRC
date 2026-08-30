@@ -245,6 +245,20 @@ class ScrcpyClient(
         controller.sendTouchEvent(action, pointerId, x, y, screenWidth, screenHeight, pressure)
     }
 
+    fun sendScrollEvent(
+        x: Int,
+        y: Int,
+        screenWidth: Int,
+        screenHeight: Int,
+        hScroll: Float,
+        vScroll: Float,
+        buttons: Int = 0,
+    ): Result<Boolean> = if (isCompatibilityMode()) {
+        Result.success(false)
+    } else {
+        controller.sendScrollEvent(x, y, screenWidth, screenHeight, hScroll, vScroll, buttons)
+    }
+
     suspend fun sendKeyEvent(
         keyCode: Int,
         action: Int = -1,

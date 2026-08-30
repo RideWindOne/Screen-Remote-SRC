@@ -1,8 +1,8 @@
 package com.screen.remote.android.core.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.test.assertTrue
 
 private const val MAX_SCREENSHOT_MAX_SIZE = 16384
 
@@ -69,14 +69,14 @@ class CompatibilityCaptureSettingsTest {
     }
 
     @Test
-    fun `values above helper max are clamped to 8192`() {
-        assertEquals(
-            CompatibilityCaptureSettings(maxSize = MAX_SCREENSHOT_MAX_SIZE, jpegQuality = 100),
-            ScrcpyConfig(maxSize = 9_999).compatibilityCaptureSettings(),
-        )
+    fun `values above helper max are clamped to 16384`() {
         assertEquals(
             CompatibilityCaptureSettings(maxSize = MAX_SCREENSHOT_MAX_SIZE, jpegQuality = 100),
             ScrcpyConfig(maxSize = 20_000).compatibilityCaptureSettings(),
+        )
+        assertEquals(
+            CompatibilityCaptureSettings(maxSize = MAX_SCREENSHOT_MAX_SIZE, jpegQuality = 100),
+            ScrcpyConfig(maxSize = 50_000).compatibilityCaptureSettings(),
         )
     }
 }
