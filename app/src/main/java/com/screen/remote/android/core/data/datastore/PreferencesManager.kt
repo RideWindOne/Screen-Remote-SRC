@@ -57,6 +57,8 @@ class PreferencesManager(
         val LOCAL_ADB_BOOT_START = booleanPreferencesKey("local_adb_boot_start")
         val LOCAL_ADB_USE_ROOT = booleanPreferencesKey("local_adb_use_root")
         val LOCAL_ADB_AUTO_CONFIRM_AUTH = booleanPreferencesKey("local_adb_auto_confirm_auth")
+        val NOTIFY_ALL_NOTIFICATIONS_ON_START = booleanPreferencesKey("notify_all_notifications_on_start")
+        val BLOCK_SYSTEM_NOTIFICATIONS = booleanPreferencesKey("block_system_notifications")
     }
 
     val lastSeenOnboardingVersionFlow: Flow<String?> =
@@ -152,6 +154,8 @@ class PreferencesManager(
                 localAdbBootStart = preferences[Keys.LOCAL_ADB_BOOT_START] ?: false,
                 localAdbUseRoot = preferences[Keys.LOCAL_ADB_USE_ROOT] ?: false,
                 localAdbAutoConfirmAuth = preferences[Keys.LOCAL_ADB_AUTO_CONFIRM_AUTH] ?: false,
+                notifyAllNotificationsOnStart = preferences[Keys.NOTIFY_ALL_NOTIFICATIONS_ON_START] ?: false,
+                blockSystemNotifications = preferences[Keys.BLOCK_SYSTEM_NOTIFICATIONS] ?: true,
             )
         }
 
@@ -183,6 +187,8 @@ class PreferencesManager(
             preferences[Keys.LOCAL_ADB_BOOT_START] = settings.localAdbBootStart
             preferences[Keys.LOCAL_ADB_USE_ROOT] = settings.localAdbUseRoot
             preferences[Keys.LOCAL_ADB_AUTO_CONFIRM_AUTH] = settings.localAdbAutoConfirmAuth
+            preferences[Keys.NOTIFY_ALL_NOTIFICATIONS_ON_START] = settings.notifyAllNotificationsOnStart
+            preferences[Keys.BLOCK_SYSTEM_NOTIFICATIONS] = settings.blockSystemNotifications
         }
     }
 }

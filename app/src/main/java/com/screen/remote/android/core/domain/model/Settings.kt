@@ -61,4 +61,6 @@ data class AppSettings(
     val localAdbBootStart: Boolean = false,
     val localAdbUseRoot: Boolean = false,
     val localAdbAutoConfirmAuth: Boolean = false,
+    val notifyAllNotificationsOnStart: Boolean = false,
+    val blockSystemNotifications: Boolean = true,
 )

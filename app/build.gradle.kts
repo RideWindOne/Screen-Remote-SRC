@@ -61,7 +61,8 @@ fun requireStringProperty(key: String): String =
 val appVersionCode = requireStringProperty("VERSION_CODE")
 val appVersionName = requireStringProperty("VERSION_NAME")
 val appVersionCodeInt = appVersionCode.toInt()
-val appDisplayVersion = "$appVersionName.$appVersionCode"
+// APP_VERSION 与 CI release tag (v$VERSION_NAME) 保持一致，保证更新检测能匹配到新版本
+val appDisplayVersion = appVersionName
 val appId = "com.screen.remote.android"
 val scrcpyServerVersion = "5.0.1"
 val scrcpyServerSha256 = "764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536"
