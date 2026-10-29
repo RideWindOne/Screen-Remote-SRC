@@ -5,20 +5,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,16 +37,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.screen.remote.android.R
-import com.screen.remote.android.feature.remote.model.RemoteUiLayoutLabelSource
 import com.screen.remote.android.feature.remote.model.RemoteUiLayoutNode
 import com.screen.remote.android.feature.remote.model.RemoteUiLayoutNodeKind
 import com.screen.remote.android.feature.remote.model.RemoteUiLayoutSnapshot
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -70,233 +63,245 @@ internal fun RemoteLayoutInspectorOverlay(
     isLoading: Boolean,
     onRefresh: () -> Unit,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (nodes.isEmpty()) {
-        return
-    }
-
-    val viewportBounds = snapshot?.viewportBounds ?: inferViewportBounds(nodes)
-    val viewportWidth = max(viewportBounds.width, 1)
-    val viewportHeight = max(viewportBounds.height, 1)
-    val density = LocalDensity.current
-    var toolbarOffset by remember { mutableStateOf(IntOffset.Zero) }
+    var toolbarOffset by remember { mutableStateOf(IntOffset(24, 24)) }
     val textMeasurer = rememberTextMeasurer()
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val overlayWidthPx = with(density) { maxWidth.toPx() }
-        val overlayHeightPx = with(density) { maxHeight.toPx() }
-        val scaleX = overlayWidthPx / viewportWidth.toFloat()
-        val scaleY = overlayHeightPx / viewportHeight.toFloat()
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val viewportBounds = snapshot?.viewportBounds ?: inferViewportBounds(nodes)
+        val viewportWidth = max(viewportBounds.width, 1).toFloat()
+        val viewportHeight = max(viewportBounds.height, 1).toFloat()
+        val availableWidthPx = constraints.maxWidth.toFloat()
+        val availableHeightPx = constraints.maxHeight.toFloat()
+        val scaleX = availableWidthPx / viewportWidth
+        val scaleY = availableHeightPx / viewportHeight
+        val extraBorrowPx = with(density) { OverlayLabelExtraBorrow.toPx() }
+        val minWidthPx = with(density) { OverlayLabelMinWidth.toPx() }
+        val horizontalPaddingPx = with(density) { OverlayLabelHorizontalPadding.toPx() }
+        val verticalPaddingPx = with(density) { OverlayLabelVerticalPadding.toPx() }
+        val minFontPx = with(density) { OverlayLabelMinFont.toPx() }
+        val maxFontPx = with(density) { OverlayLabelMaxFont.toPx() }
 
         nodes.forEach { node ->
-            val leftPx = (node.bounds.left - viewportBounds.left) * scaleX
-            val topPx = (node.bounds.top - viewportBounds.top) * scaleY
-            val widthPx = max((node.bounds.width * scaleX).roundToInt(), 1)
-            val heightPx = max((node.bounds.height * scaleY).roundToInt(), 1)
-            val nodeColor = if (node.enabled) overlayNodeColor(node) else OverlayDisabledNodeColor
-            val displayLabel =
-                if (node.enabled || node.label.isBlank()) {
-                    node.label
-                } else {
-                    "${node.label} [disabled]"
-                }
-            val nodeWidthDp = with(density) { widthPx.toDp() }
-            val nodeHeightDp = with(density) { heightPx.toDp() }
-            val indicatorPlacement = overlayIndicatorPlacement(node, nodeWidthDp, nodeHeightDp)
+            val left = (node.bounds.left - viewportBounds.left) * scaleX
+            val top = (node.bounds.top - viewportBounds.top) * scaleY
+            val width = max(node.bounds.width * scaleX, 1f)
+            val height = max(node.bounds.height * scaleY, 1f)
+            val borderColor = if (node.enabled) overlayNodeColor(node) else OverlayDisabledNodeColor
+
+            val nodeWidthDp = with(density) { width.toDp() }
+            val nodeHeightDp = with(density) { height.toDp() }
 
             Box(
                 modifier =
                     Modifier
-                        .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
-                        .width(nodeWidthDp)
-                        .height(nodeHeightDp)
+                        .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+                        .size(nodeWidthDp, nodeHeightDp)
                         .border(
-                            width = if (node.focused) 2.dp else 1.dp,
-                            color = nodeColor,
-                            shape = RoundedCornerShape(6.dp),
-                        )
-                        .background(
-                            color = nodeColor.copy(alpha = 0.05f),
-                            shape = RoundedCornerShape(6.dp),
+                            width = 1.dp,
+                            color = borderColor.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(2.dp),
                         ),
             ) {
                 if (shouldRenderToggleIndicator(node)) {
-                    ToggleIndicator(
-                        node = node,
-                        placement = indicatorPlacement,
-                    )
-                } else if (shouldRenderArrowIndicator(node)) {
+                    val indicatorPlacement =
+                        overlayIndicatorPlacement(
+                            node = node,
+                            nodeWidth = nodeWidthDp,
+                            nodeHeight = nodeHeightDp,
+                        )
+                    ToggleIndicator(node, indicatorPlacement)
+                }
+
+                if (shouldRenderArrowIndicator(node)) {
                     Icon(
                         imageVector = Icons.Default.ExpandMore,
-                        contentDescription = "Dropdown indicator",
-                        tint = nodeColor,
+                        contentDescription = "Dropdown or expandable",
+                        tint = Color.Black.copy(alpha = 0.78f),
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .size(16.dp),
+                            .size(14.dp),
                     )
                 }
-            }
 
-            val shouldShowNodeLabel = displayLabel.isNotBlank() && !shouldSuppressNodeLabel(node, nodes)
-            if (shouldShowNodeLabel) {
-                val remainingWidthDp =
-                    with(density) {
-                        (overlayWidthPx - leftPx).coerceAtLeast(widthPx.toFloat()).toDp()
+                val displayLabel =
+                        node.label
+                            ?.takeIf { it.isNotBlank() }
+                            ?: node.contentDescription?.takeIf { it.isNotBlank() }
+                            ?: node.text?.takeIf { it.isNotBlank() }
+                            ?: node.resourceId.substringAfterLast("/").takeIf { it.isNotBlank() }
+                            ?: ""
+                val shouldShowNodeLabel = displayLabel.isNotBlank() && !shouldSuppressNodeLabel(node, nodes)
+                if (shouldShowNodeLabel) {
+                    val availableLabelWidthPx =
+                        max(
+                            width + extraBorrowPx * 2f - horizontalPaddingPx * 2f,
+                            minWidthPx,
+                        )
+                    val availableLabelHeightPx = max(height - verticalPaddingPx * 2f, 1f)
+
+                    var chosenFontSize = OverlayLabelMinFont
+                    var chosenEllipsis = false
+
+                    for (candidateSp in listOf(OverlayLabelMaxFont.value, 8f, OverlayLabelMinFont.value)) {
+                        val candidateFontSize = candidateSp.sp
+                        val layoutResult =
+                            textMeasurer.measure(
+                                text = AnnotatedString(displayLabel),
+                                style = overlayLabelStyle(candidateFontSize),
+                                constraints =
+                                    Constraints(
+                                        maxWidth = availableLabelWidthPx.roundToInt(),
+                                    ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip,
+                            )
+                        val fitsWidth = layoutResult.size.width <= availableLabelWidthPx
+                        val fitsHeight = layoutResult.size.height <= availableLabelHeightPx
+                        if (fitsWidth && fitsHeight) {
+                            chosenFontSize = candidateFontSize
+                            chosenEllipsis = false
+                            break
+                        }
                     }
-                val baseLabelWidthDp =
-                    if (nodeWidthDp > OverlayLabelMinWidth) {
-                        nodeWidthDp
-                    } else {
-                        OverlayLabelMinWidth
+
+                    if (chosenFontSize == OverlayLabelMinFont) {
+                        val minLayoutResult =
+                            textMeasurer.measure(
+                                text = AnnotatedString(displayLabel),
+                                style = overlayLabelStyle(OverlayLabelMinFont),
+                                constraints =
+                                    Constraints(
+                                        maxWidth = availableLabelWidthPx.roundToInt(),
+                                    ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip,
+                            )
+                        if (minLayoutResult.size.width > availableLabelWidthPx || minLayoutResult.size.height > availableLabelHeightPx) {
+                            chosenEllipsis = true
+                        }
                     }
-                val baseTextWidthPx =
-                    with(density) {
-                        (baseLabelWidthDp - OverlayLabelHorizontalPadding * 2).roundToPx().coerceAtLeast(1)
-                    }
-                val contentTextWidthPx =
-                    textMeasurer
-                        .measure(
-                            text = AnnotatedString(displayLabel),
-                            style = overlayLabelStyle(initialFontSize = OverlayLabelMaxFont),
-                            maxLines = 1,
-                            constraints = Constraints(),
-                        ).size.width
-                val labelHeightDp = with(density) { heightPx.toDp() }
-                val initialFontSize =
-                    when {
-                        labelHeightDp <= 18.dp -> OverlayLabelMinFont
-                        labelHeightDp <= 28.dp -> 8.sp
-                        else -> OverlayLabelMaxFont
-                    }
-                var finalFontSize = initialFontSize
-                var finalLayoutResult =
-                    textMeasurer.measure(
-                        text = AnnotatedString(displayLabel),
-                        style = overlayLabelStyle(initialFontSize),
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 3,
-                        constraints = Constraints(maxWidth = baseTextWidthPx),
-                    )
-                if (finalLayoutResult.hasVisualOverflow && initialFontSize > OverlayLabelMinFont) {
-                    finalFontSize = OverlayLabelMinFont
-                    finalLayoutResult =
+
+                    val finalLayoutResult =
                         textMeasurer.measure(
                             text = AnnotatedString(displayLabel),
-                            style = overlayLabelStyle(finalFontSize),
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 3,
-                            constraints = Constraints(maxWidth = baseTextWidthPx),
+                            style = overlayLabelStyle(chosenFontSize),
+                            constraints =
+                                Constraints(
+                                    maxWidth = availableLabelWidthPx.roundToInt(),
+                                ),
+                            maxLines = 1,
+                            overflow = if (chosenEllipsis) TextOverflow.Ellipsis else TextOverflow.Clip,
                         )
-                }
-                val canBorrowLabelWidth = node.text.isNotBlank()
-                val needsBorrow =
-                    canBorrowLabelWidth &&
-                        (finalLayoutResult.lineCount > 1 || finalLayoutResult.hasVisualOverflow)
-                val preferredLabelWidthDp =
-                    if (needsBorrow) {
-                        baseLabelWidthDp + OverlayLabelExtraBorrow
-                    } else {
-                        baseLabelWidthDp
-                    }
-                val compactLabelWidthDp =
-                    with(density) {
-                        (contentTextWidthPx + (OverlayLabelHorizontalPadding * 2).roundToPx()).toDp()
-                    }.coerceAtLeast(OverlayLabelMinWidth)
-                val targetLabelWidthDp =
-                    if (compactLabelWidthDp < preferredLabelWidthDp) {
-                        compactLabelWidthDp
-                    } else {
-                        preferredLabelWidthDp
-                    }
-                val labelWidthDp =
-                    if (remainingWidthDp < targetLabelWidthDp) {
-                        remainingWidthDp
-                    } else {
-                        targetLabelWidthDp
-                    }
 
-                Text(
-                    text = displayLabel,
-                    modifier =
-                        Modifier
-                            .offset {
-                                IntOffset(
-                                    leftPx.roundToInt() + 2.dp.roundToPx(),
-                                    topPx.roundToInt() + 2.dp.roundToPx()
-                                )
-                            }
-                            .background(
-                                color = nodeColor.copy(alpha = 0.88f),
-                                shape = RoundedCornerShape(4.dp),
+                    val textWidthDp = with(density) { finalLayoutResult.size.width.toDp() }
+                    val labelBoxWidthDp = textWidthDp + (OverlayLabelHorizontalPadding * 2)
+
+                    Surface(
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .size(width = labelBoxWidthDp, height = nodeHeightDp),
+                        color = Color.White.copy(alpha = 0.92f),
+                        shape = RoundedCornerShape(2.dp),
+                        tonalElevation = 0.dp,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(
+                                        horizontal = OverlayLabelHorizontalPadding,
+                                        vertical = OverlayLabelVerticalPadding,
+                                    ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = displayLabel,
+                                style = overlayLabelStyle(chosenFontSize),
+                                maxLines = 1,
+                                overflow = if (chosenEllipsis) TextOverflow.Ellipsis else TextOverflow.Clip,
                             )
-                            .width(labelWidthDp)
-                            .padding(
-                                horizontal = OverlayLabelHorizontalPadding,
-                                vertical = OverlayLabelVerticalPadding
-                            ),
-                    style = overlayLabelStyle(finalFontSize),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                        }
+                    }
+                }
             }
         }
 
-        Surface(
+        Box(
             modifier =
                 Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp)
                     .offset { toolbarOffset }
-                    .pointerInput(isLoading) {
+                    .pointerInput(Unit) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
                             toolbarOffset =
                                 IntOffset(
-                                    x = toolbarOffset.x + dragAmount.x.roundToInt(),
-                                    y = toolbarOffset.y + dragAmount.y.roundToInt(),
+                                    x = (toolbarOffset.x + dragAmount.x.roundToInt()).coerceIn(0, max(constraints.maxWidth - 180, 0)),
+                                    y = (toolbarOffset.y + dragAmount.y.roundToInt()).coerceIn(0, max(constraints.maxHeight - 80, 0)),
                                 )
                         }
                     },
-            color = OverlayToolbarBackgroundColor,
-            shape = RoundedCornerShape(14.dp),
-            tonalElevation = 0.dp,
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+            Surface(
+                shape = CircleShape,
+                color = OverlayToolbarBackgroundColor,
+                tonalElevation = 6.dp,
+                shadowElevation = 8.dp,
             ) {
                 Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     IconButton(
                         onClick = onRefresh,
                         enabled = !isLoading,
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(36.dp),
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
                                 color = Color.White,
                             )
                         } else {
                             Icon(
                                 painter = painterResource(R.drawable.ic_toolbar_refresh),
-                                contentDescription = "Refresh layout overlay",
-                                modifier = Modifier.size(16.dp),
+                                contentDescription = "Refresh Layout Inspector",
+                                modifier = Modifier.size(20.dp),
                                 tint = Color.Unspecified,
                             )
                         }
                     }
 
+                    Column(
+                        horizontalAlignment = Alignment.Start,
+                    ) {
+                        Text(
+                            text = "Inspector",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            lineHeight = 12.sp,
+                        )
+                        Text(
+                            text = "${nodes.size} nodes",
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = 9.sp,
+                            lineHeight = 10.sp,
+                        )
+                    }
+
                     IconButton(
                         onClick = onClose,
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_toolbar_close),
-                            contentDescription = "Close layout overlay",
-                            modifier = Modifier.size(16.dp),
+                            contentDescription = "Close Layout Inspector",
+                            modifier = Modifier.size(18.dp),
                             tint = Color.Unspecified,
                         )
                     }
@@ -335,497 +340,3 @@ private fun inferViewportBounds(nodes: List<RemoteUiLayoutNode>) =
             bottom = nodes.maxOf { it.bounds.bottom },
         )
     }
-
-private fun shouldRenderArrowIndicator(node: RemoteUiLayoutNode): Boolean {
-    val loweredResource = node.resourceId.lowercase()
-    return node.label.isBlank() &&
-        node.kind in setOf(RemoteUiLayoutNodeKind.IMAGE, RemoteUiLayoutNodeKind.OTHER, RemoteUiLayoutNodeKind.BUTTON) &&
-        (
-            loweredResource.contains("arrow") ||
-                loweredResource.contains("dropdown") ||
-                loweredResource.contains("expand") ||
-                loweredResource.contains("chevron") ||
-                loweredResource.contains("caret") ||
-                loweredResource.contains("spinner") ||
-                loweredResource.contains("region_image") ||
-                loweredResource.contains("regionimage")
-            )
-}
-
-private fun shouldRenderToggleIndicator(node: RemoteUiLayoutNode): Boolean =
-    node.kind == RemoteUiLayoutNodeKind.TOGGLE || looksLikeCustomCheckContainer(node)
-
-private data class OverlayIndicatorPlacement(
-    val alignment: Alignment,
-    val offsetX: Dp = 0.dp,
-)
-
-private enum class ToggleIndicatorStyle {
-    CHECKBOX,
-    RADIO,
-    SWITCH,
-}
-
-@Composable
-private fun BoxScope.ToggleIndicator(
-    node: RemoteUiLayoutNode,
-    placement: OverlayIndicatorPlacement,
-) {
-    when (toggleIndicatorStyle(node)) {
-        ToggleIndicatorStyle.CHECKBOX -> CheckboxIndicator(node, placement)
-        ToggleIndicatorStyle.RADIO -> RadioIndicator(node, placement)
-        ToggleIndicatorStyle.SWITCH -> SwitchIndicator(node, placement)
-    }
-}
-
-@Composable
-private fun BoxScope.CheckboxIndicator(
-    node: RemoteUiLayoutNode,
-    placement: OverlayIndicatorPlacement,
-) {
-    val backgroundColor =
-        if (node.isEffectivelyChecked) {
-            Color(0xFF22C55E).copy(alpha = 0.92f)
-        } else {
-            Color(0xFF6B7280).copy(alpha = 0.72f)
-        }
-    val borderColor =
-        if (node.isEffectivelyChecked) {
-            Color(0xFF22C55E)
-        } else {
-            Color(0xFFD1D5DB).copy(alpha = 0.9f)
-        }
-    val iconTint =
-        if (node.isEffectivelyChecked) {
-            Color.White
-        } else {
-            Color(0xFFE5E7EB).copy(alpha = 0.82f)
-        }
-
-    Box(
-        modifier =
-            Modifier
-                .align(placement.alignment)
-                .offset(x = placement.offsetX)
-                .size(16.dp)
-                .background(backgroundColor, RoundedCornerShape(4.dp))
-                .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(4.dp)),
-    ) {
-        Icon(
-            imageVector = Icons.Default.Check,
-            contentDescription = if (node.isEffectivelyChecked) "Checked" else "Unchecked checkbox",
-            tint = iconTint,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(11.dp),
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.RadioIndicator(
-    node: RemoteUiLayoutNode,
-    placement: OverlayIndicatorPlacement,
-) {
-    val borderColor =
-        if (node.isEffectivelyChecked) {
-            Color(0xFF22C55E)
-        } else {
-            Color(0xFFD1D5DB).copy(alpha = 0.9f)
-        }
-    val outerBackground =
-        if (node.isEffectivelyChecked) {
-            Color(0xFF22C55E).copy(alpha = 0.18f)
-        } else {
-            Color(0xFF6B7280).copy(alpha = 0.12f)
-        }
-    val dotColor =
-        if (node.isEffectivelyChecked) {
-            Color(0xFF22C55E)
-        } else {
-            Color(0xFFD1D5DB).copy(alpha = 0.68f)
-        }
-    val dotSize = if (node.isEffectivelyChecked) 6.dp else 4.dp
-
-    Box(
-        modifier =
-            Modifier
-                .align(placement.alignment)
-                .offset(x = placement.offsetX)
-                .size(16.dp)
-                .background(outerBackground, CircleShape)
-                .border(width = 1.5.dp, color = borderColor, shape = CircleShape),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.Center)
-                    .size(dotSize)
-                    .background(dotColor, CircleShape),
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.SwitchIndicator(
-    node: RemoteUiLayoutNode,
-    placement: OverlayIndicatorPlacement,
-) {
-    val trackColor =
-        if (node.isEffectivelyChecked) {
-            Color(0xFF22C55E).copy(alpha = 0.9f)
-        } else {
-            Color(0xFF6B7280).copy(alpha = 0.78f)
-        }
-    val trackBorder =
-        if (node.isEffectivelyChecked) {
-            Color(0xFF22C55E)
-        } else {
-            Color(0xFFD1D5DB).copy(alpha = 0.82f)
-        }
-    val thumbColor =
-        if (node.isEffectivelyChecked) {
-            Color.White
-        } else {
-            Color(0xFFE5E7EB)
-        }
-
-    Box(
-        modifier =
-            Modifier
-                .align(placement.alignment)
-                .offset(x = placement.offsetX)
-                .width(26.dp)
-                .height(16.dp)
-                .background(trackColor, RoundedCornerShape(999.dp))
-                .border(width = 1.dp, color = trackBorder, shape = RoundedCornerShape(999.dp)),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .align(if (node.isEffectivelyChecked) Alignment.CenterEnd else Alignment.CenterStart)
-                    .offset(x = if (node.isEffectivelyChecked) (-2).dp else 2.dp)
-                    .size(10.dp)
-                    .background(thumbColor, CircleShape),
-        )
-    }
-}
-
-private fun toggleIndicatorStyle(node: RemoteUiLayoutNode): ToggleIndicatorStyle {
-    val loweredClass = node.shortClassName.lowercase()
-    val loweredResource = node.resourceId.lowercase()
-
-    return when {
-        loweredClass.contains("radio") ||
-            loweredResource.contains(":id/rb_") ||
-            loweredResource.contains("/rb_") -> ToggleIndicatorStyle.RADIO
-
-        loweredClass.contains("switch") ||
-            (loweredClass.contains("compoundbutton") &&
-                !loweredClass.contains("radio") &&
-                !loweredClass.contains("check")) ||
-            loweredResource.contains(":id/sb_") ||
-            loweredResource.contains("/sb_") -> ToggleIndicatorStyle.SWITCH
-
-        else -> ToggleIndicatorStyle.CHECKBOX
-    }
-}
-
-private fun overlayIndicatorPlacement(
-    node: RemoteUiLayoutNode,
-    nodeWidth: Dp,
-    nodeHeight: Dp,
-): OverlayIndicatorPlacement {
-    if (!shouldAnchorIndicatorToLeadingEdge(node)) {
-        return OverlayIndicatorPlacement(alignment = Alignment.Center)
-    }
-
-    val preferredInset = nodeHeight * 0.12f
-    val maxInsetCandidate = nodeWidth * 0.08f
-    val maxInset = if (maxInsetCandidate < 10.dp) maxInsetCandidate else 10.dp
-    val insetCandidate = if (preferredInset < maxInset) preferredInset else maxInset
-    val inset = if (insetCandidate > 2.dp) insetCandidate else 2.dp
-    return OverlayIndicatorPlacement(
-        alignment = Alignment.CenterStart,
-        offsetX = inset,
-    )
-}
-
-private fun shouldAnchorIndicatorToLeadingEdge(node: RemoteUiLayoutNode): Boolean {
-    val hasInlineLabel =
-        node.text.isNotBlank() ||
-            node.label.isNotBlank() ||
-            node.contentDescription.isNotBlank()
-
-    if (!node.checkable || !hasInlineLabel) {
-        return false
-    }
-
-    return node.bounds.width > node.bounds.height
-}
-
-private fun looksLikeCustomCheckContainer(node: RemoteUiLayoutNode): Boolean {
-    val lowered = node.resourceId.lowercase()
-    return node.kind == RemoteUiLayoutNodeKind.CONTAINER &&
-        node.clickable &&
-        (
-            lowered.contains("check") ||
-                lowered.contains("checkbox") ||
-                lowered.contains("confirm") ||
-                lowered.contains("agree") ||
-                lowered.contains("accept") ||
-                lowered.contains("consent") ||
-                lowered.contains("policy")
-            )
-}
-
-internal fun shouldSuppressNodeLabel(
-    node: RemoteUiLayoutNode,
-    allNodes: List<RemoteUiLayoutNode>,
-): Boolean {
-    if (node.kind in setOf(RemoteUiLayoutNodeKind.TEXT, RemoteUiLayoutNodeKind.INPUT)) {
-        return false
-    }
-
-    if (node.labelSource == RemoteUiLayoutLabelSource.TEXT) {
-        return false
-    }
-
-    val sameComponentHasPrimaryLabel =
-        node.componentKey != null &&
-            allNodes.any { other ->
-                other !== node &&
-                    other.componentKey == node.componentKey &&
-                    other.label.isNotBlank() &&
-                    other.labelSource != RemoteUiLayoutLabelSource.RESOURCE_ID
-            }
-
-    if (sameComponentHasPrimaryLabel) {
-        return true
-    }
-
-    val hasNearbyPrimaryTextLabel =
-        node.kind == RemoteUiLayoutNodeKind.IMAGE &&
-            node.labelSource == RemoteUiLayoutLabelSource.RESOURCE_ID &&
-            allNodes.any { other ->
-                other !== node &&
-                    other.kind == RemoteUiLayoutNodeKind.TEXT &&
-                    other.label.isNotBlank() &&
-                    other.labelSource != RemoteUiLayoutLabelSource.RESOURCE_ID &&
-                    other.packageName == node.packageName &&
-                    (
-                        (
-                            horizontalOverlapRatio(node, other) >= 0.4f &&
-                                verticalGap(node, other) in 0..80 &&
-                                isLikelyNodeSpecificStackedTextLabel(node, other)
-                            ) ||
-                            (verticalOverlapRatio(node, other) >= 0.4f && horizontalGap(node, other) in 0..80)
-                        )
-            }
-
-    if (hasNearbyPrimaryTextLabel) {
-        return true
-    }
-
-    val hasLargerResourceNamedSiblingInSameComponent =
-        node.componentKey != null &&
-            node.labelSource == RemoteUiLayoutLabelSource.RESOURCE_ID &&
-            allNodes.any { other ->
-                other !== node &&
-                    other.componentKey == node.componentKey &&
-                    other.label.isNotBlank() &&
-                    other.labelSource == RemoteUiLayoutLabelSource.RESOURCE_ID &&
-                    (
-                        other.bounds.area() > node.bounds.area() ||
-                            (
-                                other.bounds.area() == node.bounds.area() &&
-                                    other.bounds.width > node.bounds.width
-                                ) ||
-                            (
-                                other.bounds.area() == node.bounds.area() &&
-                                    other.bounds.width == node.bounds.width &&
-                                    other.resourceId < node.resourceId
-                                )
-                        )
-            }
-
-    if (hasLargerResourceNamedSiblingInSameComponent) {
-        return true
-    }
-
-    val isGroupContainerLabel =
-        node.labelSource == RemoteUiLayoutLabelSource.RESOURCE_ID &&
-            node.kind == RemoteUiLayoutNodeKind.CONTAINER &&
-            (
-                node.resourceId.lowercase().contains("layout_") ||
-                    node.resourceId.lowercase().contains("_group") ||
-                    node.resourceId.lowercase().contains("container")
-                ) &&
-            allNodes.any { other ->
-                other !== node &&
-                    other.packageName == node.packageName &&
-                    other.kind == RemoteUiLayoutNodeKind.TEXT &&
-                    other.label.isNotBlank() &&
-                    containsBounds(node, other)
-            }
-
-    if (isGroupContainerLabel) {
-        return true
-    }
-
-    if (node.kind == RemoteUiLayoutNodeKind.IMAGE && node.labelSource == RemoteUiLayoutLabelSource.RESOURCE_ID) {
-        val overlappedLabeledNode =
-            allNodes.any { other ->
-                other !== node &&
-                    other.label.isNotBlank() &&
-                    other.labelSource != RemoteUiLayoutLabelSource.RESOURCE_ID &&
-                    other.packageName == node.packageName &&
-                    other.bounds.area() >= node.bounds.area() &&
-                    overlapOverSmallerArea(node, other) >= 0.6f
-            }
-        if (overlappedLabeledNode) {
-            return true
-        }
-    }
-
-    val hasAdjacentTextLabel = allNodes.any { other ->
-        other !== node &&
-            other.kind == RemoteUiLayoutNodeKind.TEXT &&
-            other.label.isNotBlank() &&
-            other.packageName == node.packageName &&
-            verticalOverlapRatio(node, other) >= 0.6f &&
-            horizontalGap(node, other) in 0..36
-    }
-
-    if (hasAdjacentTextLabel) {
-        return true
-    }
-
-    val hasStackedTextLabel = allNodes.any { other ->
-        other !== node &&
-            other.kind == RemoteUiLayoutNodeKind.TEXT &&
-            other.label.isNotBlank() &&
-            other.labelSource != RemoteUiLayoutLabelSource.RESOURCE_ID &&
-            other.packageName == node.packageName &&
-            horizontalOverlapRatio(node, other) >= 0.6f &&
-            verticalGap(node, other) in 0..48 &&
-            isLikelyNodeSpecificStackedTextLabel(node, other)
-    }
-
-    if (hasStackedTextLabel) {
-        return true
-    }
-
-    val hasLabeledAncestor = allNodes.any { other ->
-        other !== node &&
-            other.label.isNotBlank() &&
-            other.labelSource != RemoteUiLayoutLabelSource.RESOURCE_ID &&
-            other.packageName == node.packageName &&
-            other.bounds.area() >= node.bounds.area() &&
-            containsBounds(other, node)
-    }
-
-    if (hasLabeledAncestor) {
-        return true
-    }
-
-    val hasLabeledOverlap = allNodes.any { other ->
-        other !== node &&
-            other.label.isNotBlank() &&
-            other.labelSource != RemoteUiLayoutLabelSource.RESOURCE_ID &&
-            other.packageName == node.packageName &&
-            other.bounds.area() >= node.bounds.area() &&
-            overlapOverSmallerArea(node, other) >= 0.88f
-    }
-
-    return hasLabeledOverlap
-}
-
-private fun isLikelyNodeSpecificStackedTextLabel(
-    node: RemoteUiLayoutNode,
-    textNode: RemoteUiLayoutNode,
-): Boolean {
-    val maxTextWidth = max(node.bounds.width, 1) * 1.5f
-    if (textNode.bounds.width > maxTextWidth.roundToInt()) {
-        return false
-    }
-
-    val nodeCenterX = (node.bounds.left + node.bounds.right) / 2f
-    val textCenterX = (textNode.bounds.left + textNode.bounds.right) / 2f
-    val maxCenterOffset = max(node.bounds.width, 1) * 0.25f
-    return abs(nodeCenterX - textCenterX) <= maxCenterOffset
-}
-
-private fun verticalOverlapRatio(
-    a: RemoteUiLayoutNode,
-    b: RemoteUiLayoutNode,
-): Float {
-    val intersectionTop = maxOf(a.bounds.top, b.bounds.top)
-    val intersectionBottom = minOf(a.bounds.bottom, b.bounds.bottom)
-    if (intersectionBottom <= intersectionTop) {
-        return 0f
-    }
-    val intersectionHeight = intersectionBottom - intersectionTop
-    val smallerHeight = minOf(a.bounds.height, b.bounds.height).coerceAtLeast(1)
-    return intersectionHeight.toFloat() / smallerHeight.toFloat()
-}
-
-private fun horizontalGap(
-    a: RemoteUiLayoutNode,
-    b: RemoteUiLayoutNode,
-): Int =
-    when {
-        b.bounds.left >= a.bounds.right -> b.bounds.left - a.bounds.right
-        a.bounds.left >= b.bounds.right -> a.bounds.left - b.bounds.right
-        else -> 0
-    }
-
-private fun verticalGap(
-    a: RemoteUiLayoutNode,
-    b: RemoteUiLayoutNode,
-): Int =
-    when {
-        b.bounds.top >= a.bounds.bottom -> b.bounds.top - a.bounds.bottom
-        a.bounds.top >= b.bounds.bottom -> a.bounds.top - b.bounds.bottom
-        else -> 0
-    }
-
-private fun horizontalOverlapRatio(
-    a: RemoteUiLayoutNode,
-    b: RemoteUiLayoutNode,
-): Float {
-    val intersectionLeft = maxOf(a.bounds.left, b.bounds.left)
-    val intersectionRight = minOf(a.bounds.right, b.bounds.right)
-    if (intersectionRight <= intersectionLeft) {
-        return 0f
-    }
-    val intersectionWidth = intersectionRight - intersectionLeft
-    val smallerWidth = minOf(a.bounds.width, b.bounds.width).coerceAtLeast(1)
-    return intersectionWidth.toFloat() / smallerWidth.toFloat()
-}
-
-private fun containsBounds(
-    outer: RemoteUiLayoutNode,
-    inner: RemoteUiLayoutNode,
-): Boolean =
-    outer.bounds.left <= inner.bounds.left &&
-        outer.bounds.top <= inner.bounds.top &&
-        outer.bounds.right >= inner.bounds.right &&
-        outer.bounds.bottom >= inner.bounds.bottom
-
-private fun overlapOverSmallerArea(
-    a: RemoteUiLayoutNode,
-    b: RemoteUiLayoutNode,
-): Float {
-    val intersectionLeft = maxOf(a.bounds.left, b.bounds.left)
-    val intersectionTop = maxOf(a.bounds.top, b.bounds.top)
-    val intersectionRight = minOf(a.bounds.right, b.bounds.right)
-    val intersectionBottom = minOf(a.bounds.bottom, b.bounds.bottom)
-    if (intersectionRight <= intersectionLeft || intersectionBottom <= intersectionTop) {
-        return 0f
-    }
-    val intersectionArea =
-        (intersectionRight - intersectionLeft).toLong() * (intersectionBottom - intersectionTop).toLong()
-    val smallerArea = minOf(a.bounds.area(), b.bounds.area()).coerceAtLeast(1L)
-    return intersectionArea.toFloat() / smallerArea.toFloat()
-}

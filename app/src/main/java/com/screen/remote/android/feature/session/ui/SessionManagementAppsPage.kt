@@ -1,5 +1,11 @@
 package com.screen.remote.android.feature.session.ui
 
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,83 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.screen.remote.android.core.common.util.FilePickerHelper
 import com.screen.remote.android.core.i18n.ManagementTexts
 import com.screen.remote.android.infrastructure.adb.connection.installApkFromUri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.util.Locale
-
-private enum class AppBatchAction {
-    Enable,
-    Disable,
-    ForceStop,
-    Uninstall,
-}
-
-private val AppBatchAction.label: String
-    get() =
-        when (this) {
-            AppBatchAction.Enable -> ManagementTexts.Apps.BATCH_ENABLE.get()
-            AppBatchAction.Disable -> ManagementTexts.Apps.BATCH_DISABLE.get()
-            AppBatchAction.ForceStop -> ManagementTexts.Apps.BATCH_FORCE_STOP.get()
-            AppBatchAction.Uninstall -> ManagementTexts.Apps.BATCH_UNINSTALL.get()
-        }
-
-private fun AppBatchAction.command(packageName: String): String =
-    when (this) {
-        AppBatchAction.Enable -> "pm enable $packageName"
-        AppBatchAction.Disable -> "pm disable-user --user 0 $packageName"
-        AppBatchAction.ForceStop -> "am force-stop $packageName"
-        AppBatchAction.Uninstall -> "pm uninstall $packageName"
-    }
-
-internal fun packageActionFailure(output: String): String? {
-    val normalized = output.trim()
-    return normalized.takeIf {
-        it.startsWith("Failure", ignoreCase = true) ||
-            it.startsWith("Error", ignoreCase = true) ||
-            it.contains("Unknown package", ignoreCase = true) ||
-            it.contains("not installed", ignoreCase = true)
-    }
-}
-
-private suspend fun runPackageAction(
-    command: String,
-    successMessage: String,
-): Result<String> =
-    runShellAction(command, successMessage).mapCatching { output ->
-        packageActionFailure(output)?.let(::error)
-        output
-    }
-
-private data class AppListProjectionRequest(
-    val apps: List<AppInventoryEntry>,
-    val selectedFilters: Set<AppListFilter>,
-    val sort: AppListSort,
-    val sortAscending: Boolean,
-    val packageNameOnlyMode: Boolean,
-    val normalizedSearchQuery: String,
-    val presentationGeneration: Int,
-)
-
-private data class AppListProjection(
-    val request: AppListProjectionRequest? = null,
-    val apps: List<AppInventoryEntry> = emptyList(),
-)
-
-@Stable
-internal class SessionManagementAppOptionsState {
-    var expanded by mutableStateOf(false)
-        private set
-
-    fun show() {
-        expanded = true
-    }
-
-    fun dismiss() {
-        expanded = false
-    }
-}
-
 @Composable
 internal fun SessionManagementAppsPage(
     modifier: Modifier = Modifier,
@@ -758,77 +687,3 @@ internal fun SessionManagementAppsPage(
     }
 }
 
-private fun projectVisibleApps(request: AppListProjectionRequest): List<AppInventoryEntry> {
-    val query = request.normalizedSearchQuery
-
-    return request.apps
-        .asSequence()
-        .map { entry ->
-            entry.copy(appTitle = resolveAppListTitle(entry, request.packageNameOnlyMode))
-        }.filter { entry -> matchesSelectedAppFilters(entry, request.selectedFilters) }
-        .filter { entry -> matchesAppSearch(entry, request.packageNameOnlyMode, query) }
-        .sortedWith(
-            appListComparator(request.sort, request.sortAscending),
-        ).toList()
-}
-
-internal fun appListComparator(
-    sort: AppListSort,
-    ascending: Boolean,
-): Comparator<AppInventoryEntry> {
-    val comparator =
-        when (sort) {
-            AppListSort.Title -> {
-                compareBy<AppInventoryEntry> { it.appTitle.lowercase(Locale.getDefault()) }
-                    .thenBy { it.packageName.lowercase(Locale.getDefault()) }
-            }
-
-            AppListSort.Package -> {
-                compareBy<AppInventoryEntry> { it.packageName.lowercase(Locale.getDefault()) }
-                    .thenBy { it.appTitle.lowercase(Locale.getDefault()) }
-            }
-
-            AppListSort.EnabledState -> {
-                compareBy<AppInventoryEntry> { it.isEnabled }
-                    .thenBy { it.appTitle.lowercase(Locale.getDefault()) }
-            }
-
-            AppListSort.Size -> {
-                compareBy<AppInventoryEntry> { it.apkSizeBytes ?: -1L }
-                    .thenBy { it.appTitle.lowercase(Locale.getDefault()) }
-            }
-        }
-    return if (ascending) comparator else Comparator { left, right -> comparator.compare(right, left) }
-}
-
-private fun matchesSelectedAppFilters(
-    entry: AppInventoryEntry,
-    selectedFilters: Set<AppListFilter>,
-): Boolean {
-    val matchesSource =
-        if (entry.isSystemApp) {
-            AppListFilter.ShowSystemApps in selectedFilters
-        } else {
-            AppListFilter.ShowUserApps in selectedFilters
-        }
-    val matchesEnabledState =
-        if (entry.isEnabled) {
-            AppListFilter.ShowEnabledApps in selectedFilters
-        } else {
-            AppListFilter.ShowDisabledApps in selectedFilters
-        }
-    return matchesSource && matchesEnabledState
-}
-
-private fun matchesAppSearch(
-    entry: AppInventoryEntry,
-    packageNameOnlyMode: Boolean,
-    normalizedQuery: String,
-): Boolean {
-    if (normalizedQuery.isBlank()) return true
-    if (entry.packageName.lowercase(Locale.getDefault()).contains(normalizedQuery)) return true
-    return !packageNameOnlyMode &&
-        resolveAppListTitle(entry, packageNameOnlyMode = false)
-            .lowercase(Locale.getDefault())
-            .contains(normalizedQuery)
-}
