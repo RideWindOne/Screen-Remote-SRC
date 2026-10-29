@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 internal class AdbConnectionHelperClient(
     private val dadbProvider: () -> Dadb,
     private val streamingDadbProvider: suspend () -> Dadb,
+    private val packageName: String = com.screen.remote.android.BuildConfig.APPLICATION_ID,
 ) {
     suspend fun openRemoteScreenshotStream(
         localHelperJar: File,
@@ -70,7 +71,7 @@ internal class AdbConnectionHelperClient(
     suspend fun prepareDadbHelper(localHelperJar: File): Result<RemoteHelperFileState> = withContext(Dispatchers.IO) {
         dManagement(LogTags.ADB_CONNECTION) { "helper preparation jar=${localHelperJar.absolutePath}" }
         runCatching {
-            dadbProvider().prepareRemoteDadbHelper(localHelperJar)
+            dadbProvider().prepareRemoteDadbHelper(localHelperJar, packageName = packageName)
         }.onFailure { error ->
             LogManager.e(
                 LogTags.ADB_CONNECTION,
@@ -91,6 +92,7 @@ internal class AdbConnectionHelperClient(
             dadbProvider().loadDirectoryWithHelper(
                 path = path,
                 localHelperJar = localHelperJar,
+                packageName = packageName,
             )
         }.onFailure { error ->
             logHelperRequestFailure(
@@ -107,7 +109,10 @@ internal class AdbConnectionHelperClient(
                 "helper process request: jar=${localHelperJar.absolutePath}"
             }
             runCatching {
-                dadbProvider().loadProcessesWithHelper(localHelperJar = localHelperJar)
+                dadbProvider().loadProcessesWithHelper(
+                    localHelperJar = localHelperJar,
+                    packageName = packageName,
+                )
             }.onFailure { error ->
                 logHelperRequestFailure(
                     operation = "process",
@@ -141,6 +146,7 @@ internal class AdbConnectionHelperClient(
             dadbProvider().loadAppIconBatchWithHelper(
                 packageNames = packageNames,
                 localHelperJar = localHelperJar,
+                packageName = packageName,
             )
         }.onFailure { error ->
             LogManager.e(
@@ -173,6 +179,7 @@ internal class AdbConnectionHelperClient(
                 fields = fields,
                 packageNames = packageNames,
                 localHelperJar = localHelperJar,
+                packageName = packageName,
             )
         }.onFailure { error ->
             LogManager.e(
@@ -189,7 +196,10 @@ internal class AdbConnectionHelperClient(
                 "helper device snapshot request"
             }
             runCatching {
-                dadbProvider().loadDeviceSnapshotWithHelper(localHelperJar = localHelperJar)
+                dadbProvider().loadDeviceSnapshotWithHelper(
+                    localHelperJar = localHelperJar,
+                    packageName = packageName,
+                )
             }.onFailure { error ->
                 LogManager.e(
                     LogTags.ADB_CONNECTION,

@@ -9,7 +9,7 @@ class LocalAdbBatteryOptimizationTest {
     @Suppress("UNCHECKED_CAST")
     @Test
     fun `battery optimization OEM intents contain expected manufacturer targets`() {
-        val companionField = LocalAdbManager::class.java.getDeclaredField("BATTERY_OPTIMIZATION_INTENTS")
+        val companionField = LocalAdbSettingsNavigator::class.java.getDeclaredField("BATTERY_OPTIMIZATION_INTENTS")
         companionField.isAccessible = true
         val intents = companionField.get(null) as List<Pair<List<String>, List<String>>>
 

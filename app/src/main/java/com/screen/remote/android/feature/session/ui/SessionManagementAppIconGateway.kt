@@ -196,13 +196,19 @@ internal fun collectInstalledApkPaths(
         .distinct()
         .filter(isFile)
 
+@Volatile
+private var cachedLocalDadbHelperJar: File? = null
+
 internal fun ensureLocalDadbHelperJar(context: Context): File {
+    cachedLocalDadbHelperJar?.takeIf { it.isFile && it.length() > 0L }?.let { return it }
     val helperDir = File(context.filesDir, "dadb-helpers").apply { mkdirs() }
     val helperFile = File(helperDir, DADB_HELPER_ASSET_NAME)
-    context.assets.open(DADB_HELPER_ASSET_NAME).use { input ->
-        helperFile.outputStream().use { output -> input.copyTo(output) }
+    if (!helperFile.isFile || helperFile.length() == 0L) {
+        context.assets.open(DADB_HELPER_ASSET_NAME).use { input ->
+            helperFile.outputStream().use { output -> input.copyTo(output) }
+        }
     }
-    return helperFile
+    return helperFile.also { cachedLocalDadbHelperJar = it }
 }
 
 internal class AppIconHelperGateway(
