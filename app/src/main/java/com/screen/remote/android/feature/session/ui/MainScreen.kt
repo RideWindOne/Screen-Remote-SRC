@@ -451,6 +451,22 @@ fun MainScreen(
                 )
             }
 
+            when (onboardingState) {
+                SessionOnboardingState.INTRODUCTION ->
+                    FirstSessionWelcomeCard(
+                        onDismiss = viewModel::completeSessionOnboarding,
+                        modifier = Modifier.zIndex(2f),
+                    )
+
+                SessionOnboardingState.RECENT_UPDATES ->
+                    RecentUpdatesCard(
+                        onDismiss = viewModel::completeSessionOnboarding,
+                        modifier = Modifier.zIndex(2f),
+                    )
+
+                else -> Unit
+            }
+
 
         }
     }
