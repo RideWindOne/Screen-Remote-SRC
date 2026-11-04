@@ -34,7 +34,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.screen.remote.android.core.common.util.ApiCompatHelper
 import com.screen.remote.android.core.data.repository.SessionData
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
 import com.screen.remote.android.core.domain.model.CustomShellCommand
+import com.screen.remote.android.core.domain.model.ThemeMode
 import com.screen.remote.android.core.i18n.ManagementTexts
 import kotlinx.coroutines.launch
 
@@ -47,6 +49,7 @@ internal fun SessionManagementScreen(
     initialCommand: String = "",
     customCommands: List<CustomShellCommand> = emptyList(),
     replaceDefaultCommands: Boolean = false,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -221,12 +224,13 @@ internal fun SessionManagementScreen(
             }
         }
 
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-    ) {
+    ScreenRemoteMiuixTheme(themeMode = themeMode) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+        ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
@@ -631,6 +635,7 @@ internal fun SessionManagementScreen(
             },
         )
     }
+}
 }
 
 private val SessionManagementPageBottomInset = 12.dp

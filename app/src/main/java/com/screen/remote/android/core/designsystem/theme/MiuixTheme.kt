@@ -46,6 +46,12 @@ fun ScreenRemoteMiuixTheme(
         if (useDarkTheme) {
             darkColorScheme(
                 primary = AppColors.darkButtonPrimary,
+                background = AppColors.darkBackground,
+                surface = AppColors.darkBackground,
+                surfaceVariant = AppColors.darkIOSSelectedBackground,
+                surfaceContainer = AppColors.darkCard,
+                surfaceContainerHigh = AppColors.darkDialogBackground,
+                surfaceContainerHighest = AppColors.darkDialogHeader,
                 onBackground = AppColors.darkTextPrimary,
                 onSurface = AppColors.darkTextPrimary,
                 dividerLine = AppColors.darkDivider.copy(alpha = 0.4f),
@@ -53,6 +59,11 @@ fun ScreenRemoteMiuixTheme(
         } else {
             lightColorScheme(
                 primary = AppColors.iOSBlue,
+                background = AppColors.lightBackground,
+                surface = AppColors.lightSurface,
+                surfaceVariant = AppColors.lightSurfaceMuted,
+                surfaceContainer = AppColors.lightSurface,
+                surfaceContainerHigh = AppColors.lightSurfaceMuted,
                 onBackground = AppColors.lightTextPrimary,
                 onSurface = AppColors.lightTextPrimary,
                 dividerLine = AppColors.lightDivider.copy(alpha = IosDesignTokens.dividerAlpha),

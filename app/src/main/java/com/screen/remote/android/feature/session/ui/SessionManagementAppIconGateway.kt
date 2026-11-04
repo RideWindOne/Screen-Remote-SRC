@@ -9,6 +9,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.screen.remote.android.core.common.util.compat.putIfAbsentCompat
 import com.screen.remote.android.core.i18n.ManagementTexts
 import com.screen.remote.android.infrastructure.adb.connection.AdbConnection
+import com.screen.remote.android.infrastructure.adb.helper.DadbHelperAsset
 import dadb.helper.RemoteAppField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -196,20 +197,7 @@ internal fun collectInstalledApkPaths(
         .distinct()
         .filter(isFile)
 
-@Volatile
-private var cachedLocalDadbHelperJar: File? = null
-
-internal fun ensureLocalDadbHelperJar(context: Context): File {
-    cachedLocalDadbHelperJar?.takeIf { it.isFile && it.length() > 0L }?.let { return it }
-    val helperDir = File(context.filesDir, "dadb-helpers").apply { mkdirs() }
-    val helperFile = File(helperDir, DADB_HELPER_ASSET_NAME)
-    if (!helperFile.isFile || helperFile.length() == 0L) {
-        context.assets.open(DADB_HELPER_ASSET_NAME).use { input ->
-            helperFile.outputStream().use { output -> input.copyTo(output) }
-        }
-    }
-    return helperFile.also { cachedLocalDadbHelperJar = it }
-}
+internal fun ensureLocalDadbHelperJar(context: Context): File = DadbHelperAsset.extract(context)
 
 internal class AppIconHelperGateway(
     private val connection: AdbConnection,

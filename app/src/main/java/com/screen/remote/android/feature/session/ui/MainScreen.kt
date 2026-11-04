@@ -367,6 +367,7 @@ fun MainScreen(
                 initialCommand = routeState.managementParameters["command"].orEmpty(),
                 customCommands = settings.customShellCommands,
                 replaceDefaultCommands = settings.replaceDefaultShellCommands,
+                themeMode = settings.themeMode,
                 onBack = {
                     routeState.closeSessionManagement()
                 },

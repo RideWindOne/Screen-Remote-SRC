@@ -386,6 +386,7 @@ internal fun SessionManagementTopRow(
     ) {
         MiuixTopAppBar(
             title = title,
+            color = MaterialTheme.colorScheme.background,
             navigationIcon = {
                 IconButton(onClick = onOpenMenu) {
                     Icon(
