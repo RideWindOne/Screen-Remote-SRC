@@ -202,27 +202,29 @@ internal fun buildScrcpyCommand(
     val params =
         mutableListOf(
             "scid=$scidHex",
-            "log_level=debug",
         )
 
+    // 仅传递与 scrcpy-server 默认值不同的参数，避免 /proc/<pid>/cmdline 超过部分设备（如三星 Android 11）约 256 字节的栈缓冲区限制。
     if (config.maxSize > 0) {
         params.add("max_size=${config.maxSize}")
     }
+    if (config.videoBitRate != 8_000_000) {
+        params.add("video_bit_rate=${config.videoBitRate}")
+    }
+    if (config.maxFps > 0) {
+        params.add("max_fps=${config.maxFps}")
+    }
+    if (videoCodec != CodecCatalog.DEFAULT_VIDEO_CODEC) {
+        params.add("video_codec=$videoCodec")
+    }
+    if (config.stayAwake) {
+        params.add("stay_awake=true")
+    }
+    if (config.powerOffOnClose && config.cleanupOnDisconnect) {
+        params.add("power_off_on_close=true")
+    }
 
-    params.addAll(
-        listOf(
-            "video_bit_rate=${config.videoBitRate}",
-            "max_fps=${config.maxFps}",
-            "video_codec=$videoCodec",
-            "stay_awake=${config.stayAwake}",
-            "power_off_on_close=${config.powerOffOnClose && config.cleanupOnDisconnect}",
-            "tunnel_forward=true",
-            "send_device_meta=true",
-            "send_stream_meta=true",
-            "send_frame_meta=true",
-            "send_dummy_byte=true",
-        ),
-    )
+    params.add("tunnel_forward=true")
 
     if (config.newDisplayEnabled) {
         params.add("new_display=${config.newDisplay.trim()}")
@@ -232,8 +234,8 @@ internal fun buildScrcpyCommand(
         if (config.preserveVirtualDisplayContent) {
             params.add("vd_destroy_content=false")
         }
-    } else {
-        params.add("display_id=${config.displayId.coerceAtLeast(0)}")
+    } else if (config.displayId > 0) {
+        params.add("display_id=${config.displayId}")
     }
 
     if (config.showTouches) {
@@ -258,8 +260,12 @@ internal fun buildScrcpyCommand(
 
     if (config.enableAudio) {
         val audioCodec = resolveAudioCodec(options, options.getFinalAudioEncoder())
-        params.add("audio_codec=$audioCodec")
-        params.add("audio_bit_rate=${config.audioBitRate}")
+        if (audioCodec != CodecCatalog.DEFAULT_AUDIO_CODEC) {
+            params.add("audio_codec=$audioCodec")
+        }
+        if (config.audioBitRate != 128_000) {
+            params.add("audio_bit_rate=${config.audioBitRate}")
+        }
         options.getFinalAudioEncoder().takeIf { it.isNotBlank() && audioCodec != "raw" }?.let { encoder ->
             params.add("audio_encoder=$encoder")
         }
