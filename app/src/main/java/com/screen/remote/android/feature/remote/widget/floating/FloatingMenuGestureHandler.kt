@@ -20,6 +20,7 @@ data class FloatingMenuActions(
     val toggleMirrorMode: () -> Unit,
     val isMirrorMode: () -> Boolean,
     val disconnect: suspend () -> Unit,
+    val showPatternLock: () -> Unit,
     val showKeyboardInput: () -> Unit,
     val requestUploadFilePicker: () -> Unit,
     val requestLayoutInspectorRender: () -> Unit,
