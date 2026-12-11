@@ -299,13 +299,7 @@ class ScrcpyClient(
         if (isCompatibilityMode()) {
             return compatibilityModeController.wakeUpScreen()
         }
-        val resolution = videoResolution.value
-        return if (resolution != null) {
-            val (width, height) = resolution
-            controller.wakeUpScreen(width, height)
-        } else {
-            controller.wakeUpScreen()
-        }
+        return controller.wakeUpScreen()
     }
 
     /**

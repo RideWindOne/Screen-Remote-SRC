@@ -36,6 +36,7 @@ core/designsystem/
 | 会话管理 (Phase 3) | `SessionCard`、`FirstSessionWelcomeCard`、`AddSessionDialog`、`SessionListScreen` | ✅ | 卡片统一 `MiuixCard`，主/备用地址编辑器全面对齐 |
 | 设备发现与配对 (Phase 4) | `DevicePairingDialog`、`AddDeviceDialog`、`UsbDeviceDialog`、`DeviceManagementContent` | ✅ | 配对方式、二维码、发现列表、USB 弹窗与清除历史全部迁移至 Miuix 基线 |
 | 远程控制与会话子页面 (Phase 5) | `ConnectionStateOverlay`、`SessionManagementCommandPage`、`SessionManagementAppsUi`、`SessionManagementPortForwardPage`、`SessionManagementDialogs`、`SessionManagementFilesUi`、`ConnectionLatencyTestPage` | ✅ | 终端动作、抓屏预览、应用选项菜单、端口转发卡片、延迟测试卡片全面 Miuix 化 |
+| 全局悬浮组件 (Phase 6) | `DebugLogOverlay`（日志悬浮球与实时日志面板）、`SessionManagementAddFab`（文件与应用管理悬浮操作按钮） | ✅ | 全面迁移为 Miuix FloatingActionButton、IconButton、Surface、Text、HorizontalDivider 与 ScreenRemoteMiuixTheme 体系，彻底移除 M3 FloatingActionButton / SmallFloatingActionButton |
 
 ## 新增文件
 
@@ -57,11 +58,10 @@ miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", 
 | 组件 | 原因 |
 |---|---|
 | `Icon` / `Icons` | Miuix 无图标系统 |
-| `IconButton` | Miuix 无对应组件 |
+| `IconButton` | 特殊自定义场景保留 |
 | `CircularProgressIndicator` | Miuix 无对应组件 |
 | `OutlinedTextField` | AdbKeyDialog 密钥编辑框，Miuix 无对应 |
-| `Surface` | DebugLogOverlay / CustomCommands 浮层 |
-| `FloatingActionButton` | DebugLogOverlay |
+| `Surface` | CustomCommands 浮层 |
 | `Card` / `CardDefaults` | AboutScreen 版本/捐赠信息卡片（内嵌风格） |
 | `FilterChip` | LogViewerDialog TAG 过滤器 |
 | `Badge` / `BadgedBox` | LogViewerDialog 过滤器计数 |

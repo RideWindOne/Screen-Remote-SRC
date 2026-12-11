@@ -195,13 +195,6 @@ class VideoDecoderManager(
                     }
                     LogManager.d(LogTags.REMOTE_DISPLAY, RemoteTexts.REMOTE_RESUME_TO_FOREGROUND.english)
                     decoder.setSurface(activeSurface)
-                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                        try {
-                            connectionViewModel.wakeUpScreen()
-                        } catch (e: Exception) {
-                            LogManager.w(LogTags.REMOTE_DISPLAY, "Failed to wake up screen: ${e.message}")
-                        }
-                    }
                 } else {
                     if (!hasLoggedResumeSurfaceInvalid) {
                         LogManager.w(

@@ -240,48 +240,22 @@ class ScrcpyController(
             }
         }
 
-    suspend fun wakeUpScreen(
-        screenWidth: Int = 720,
-        screenHeight: Int = 1280,
-    ): Result<Boolean> =
+    suspend fun wakeUpScreen(): Result<Boolean> =
         withContext(Dispatchers.IO) {
-            try {
-                if (!transport.hasReadySocket()) {
-                    LogManager.w(LogTags.SCRCPY_CLIENT, RemoteTexts.ERROR_CONTROL_NOT_READY.english)
-                    return@withContext Result.failure(Exception(RemoteTexts.ERROR_CONTROL_NOT_READY.get()))
-                }
+            if (!transport.hasReadySocket()) {
+                LogManager.w(LogTags.SCRCPY_CLIENT, RemoteTexts.ERROR_CONTROL_NOT_READY.english)
+                return@withContext Result.failure(Exception(RemoteTexts.ERROR_CONTROL_NOT_READY.get()))
+            }
 
-                val centerX = screenWidth / 2
-                val centerY = screenHeight / 2
-                sendTouchEvent(0, 0, centerX, centerY, screenWidth, screenHeight, 1.0f)
-                try {
-                    delay(10.milliseconds)
-                    sendTouchEvent(2, 0, centerX, centerY + 5, screenWidth, screenHeight, 1.0f)
-                    delay(10.milliseconds)
-                } finally {
-                    withContext(NonCancellable) {
-                        sendTouchEvent(1, 0, centerX, centerY + 5, screenWidth, screenHeight, 0f)
-                    }
-                }
-                dControl(LogTags.SCRCPY_CLIENT) { "A sliding event has been sent to trigger a screen refresh" }
-                Result.success(true)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                try {
-                    delay(50.milliseconds)
-                    sendKeyEvent(224)
-                    delay(50.milliseconds)
+            sendKeyEvent(KEYCODE_WAKEUP)
+                .onSuccess {
                     dControl(LogTags.SCRCPY_CLIENT) { RemoteTexts.SCRCPY_SCREEN_WAKE_SIGNAL_SENT.english }
-                    Result.success(true)
-                } catch (wakeError: Exception) {
-                    if (wakeError is CancellationException) throw wakeError
+                }.onFailure { wakeError ->
                     LogManager.w(
                         LogTags.SCRCPY_CLIENT,
                         "${RemoteTexts.SCRCPY_WAKE_SCREEN_FAILED.english}: ${wakeError.message}",
                     )
-                    Result.failure(wakeError)
                 }
-            }
         }
 
     private fun sendSingleKeyEvent(
@@ -314,5 +288,10 @@ class ScrcpyController(
             return null
         }
         return socket
+    }
+
+    private companion object {
+        // KeyEvent.KEYCODE_WAKEUP
+        const val KEYCODE_WAKEUP = 224
     }
 }

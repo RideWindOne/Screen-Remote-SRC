@@ -136,6 +136,7 @@ class MainActivity : ComponentActivity(), RemoteHardwareKeyEventHost {
                         )
                         DebugLogOverlay(
                             enabled = settings.enableDebugMode && canDrawOverlays && !runtimeLoggingSuppressed,
+                            themeMode = settings.themeMode,
                         )
                         DebugComposeViewRegistration()
                     }

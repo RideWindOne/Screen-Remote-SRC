@@ -32,13 +32,6 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Opacity
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,12 +64,22 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toDrawable
+import com.screen.remote.android.core.common.AppColors
 import com.screen.remote.android.core.common.manager.LiveLogEntry
 import com.screen.remote.android.core.common.manager.LiveLogStore
 import com.screen.remote.android.core.common.manager.rememberText
+import com.screen.remote.android.core.designsystem.theme.ScreenRemoteMiuixTheme
+import com.screen.remote.android.core.domain.model.ThemeMode
 import com.screen.remote.android.core.i18n.DebugTexts
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class LogBackground(
     val alpha: Float,
@@ -123,7 +126,10 @@ private fun rememberDebugLogTexts() =
  * same composition and scroll state are retained as it changes between button, half and full size.
  */
 @Composable
-fun DebugLogOverlay(enabled: Boolean) {
+fun DebugLogOverlay(
+    enabled: Boolean,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+) {
     if (!enabled) return
 
     val containerSize = LocalWindowInfo.current.containerSize
@@ -136,73 +142,74 @@ fun DebugLogOverlay(enabled: Boolean) {
             fullScreen.value = false
         },
     ) { window ->
-        val texts = rememberDebugLogTexts()
-        val density = LocalDensity.current
-        val collapsedSizePx = with(density) { 64.dp.toPx() }
-        val initialMarginPx = with(density) { 9.dp.toPx() }
-        val screenWidthPx = containerSize.width.toFloat()
-        val screenHeightPx = containerSize.height.toFloat()
-        var buttonOffsetX by remember { mutableFloatStateOf(initialMarginPx) }
-        var buttonOffsetY by remember { mutableFloatStateOf(initialMarginPx) }
+        ScreenRemoteMiuixTheme(themeMode = themeMode) {
+            val texts = rememberDebugLogTexts()
+            val density = LocalDensity.current
+            val collapsedSizePx = with(density) { 64.dp.toPx() }
+            val initialMarginPx = with(density) { 9.dp.toPx() }
+            val screenWidthPx = containerSize.width.toFloat()
+            val screenHeightPx = containerSize.height.toFloat()
+            var buttonOffsetX by remember { mutableFloatStateOf(initialMarginPx) }
+            var buttonOffsetY by remember { mutableFloatStateOf(initialMarginPx) }
 
-        ConfigureDebugWindow(
-            window = window,
-            expanded = expanded.value,
-            fullScreen = fullScreen.value,
-            collapsedX = buttonOffsetX.roundToInt(),
-            collapsedY = buttonOffsetY.roundToInt(),
-            containerHeightPx = containerSize.height,
-        )
+            val maxOffsetX = (screenWidthPx - collapsedSizePx).coerceAtLeast(0f)
+            val maxOffsetY = (screenHeightPx - collapsedSizePx).coerceAtLeast(0f)
 
-        if (expanded.value) {
-            LiveLogPanel(
+            ConfigureDebugWindow(
+                window = window,
+                expanded = expanded.value,
                 fullScreen = fullScreen.value,
-                texts = texts,
-                onToggleFullScreen = { fullScreen.value = !fullScreen.value },
-                onClose = {
-                    expanded.value = false
-                    fullScreen.value = false
-                    buttonOffsetX = initialMarginPx
-                    buttonOffsetY = initialMarginPx
-                },
+                collapsedX = buttonOffsetX.coerceIn(0f, maxOffsetX).roundToInt(),
+                collapsedY = buttonOffsetY.coerceIn(0f, maxOffsetY).roundToInt(),
+                containerHeightPx = containerSize.height,
             )
-        } else {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                FloatingActionButton(
-                    onClick = { expanded.value = true },
-                    modifier =
-                        Modifier
-                            .size(46.dp)
-                            .pointerInput(screenWidthPx, screenHeightPx) {
-                                detectDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    buttonOffsetX =
-                                        (buttonOffsetX - dragAmount.x)
-                                            .coerceIn(0f, (screenWidthPx - collapsedSizePx).coerceAtLeast(0f))
-                                    buttonOffsetY =
-                                        (buttonOffsetY - dragAmount.y)
-                                            .coerceIn(0f, (screenHeightPx - collapsedSizePx).coerceAtLeast(0f))
-                                }
-                            },
-                    shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    elevation =
-                        FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp,
-                            focusedElevation = 0.dp,
-                            hoveredElevation = 0.dp,
-                        ),
+
+            if (expanded.value) {
+                LiveLogPanel(
+                    fullScreen = fullScreen.value,
+                    texts = texts,
+                    onToggleFullScreen = { fullScreen.value = !fullScreen.value },
+                    onClose = {
+                        expanded.value = false
+                        fullScreen.value = false
+                        buttonOffsetX = initialMarginPx
+                        buttonOffsetY = initialMarginPx
+                    },
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.BugReport,
-                        contentDescription = texts.openLog,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    FloatingActionButton(
+                        onClick = { expanded.value = true },
+                        modifier =
+                            Modifier
+                                .size(46.dp)
+                                .pointerInput(screenWidthPx, screenHeightPx) {
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        buttonOffsetX =
+                                            (buttonOffsetX - dragAmount.x)
+                                                .coerceIn(0f, (screenWidthPx - collapsedSizePx).coerceAtLeast(0f))
+                                        buttonOffsetY =
+                                            (buttonOffsetY - dragAmount.y)
+                                                .coerceIn(0f, (screenHeightPx - collapsedSizePx).coerceAtLeast(0f))
+                                    }
+                                },
+                        shape = CircleShape,
+                        containerColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.9f),
+                        shadowElevation = 0.dp,
+                        minWidth = 46.dp,
+                        minHeight = 46.dp,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BugReport,
+                            contentDescription = texts.openLog,
+                            modifier = Modifier.size(22.dp),
+                            tint = MiuixTheme.colorScheme.onPrimary,
+                        )
+                    }
                 }
             }
         }
@@ -306,8 +313,8 @@ private fun LiveLogPanel(
     val listState = rememberLazyListState()
     var followLatest by remember { mutableStateOf(true) }
     var background by remember { mutableStateOf(LogBackground.OPAQUE) }
-    val panelColor = MaterialTheme.colorScheme.surface
-    val contentColor = MaterialTheme.colorScheme.onSurface
+    val panelColor = MiuixTheme.colorScheme.surface
+    val contentColor = MiuixTheme.colorScheme.onSurface
 
     LaunchedEffect(listState) {
         snapshotFlow {
@@ -349,24 +356,24 @@ private fun LiveLogPanel(
                     text = texts.title,
                     color = contentColor,
                     fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.titleMedium.copy(shadow = logTextShadow()),
+                    style = MiuixTheme.textStyles.title4.copy(shadow = logTextShadow()),
                 )
                 Text(
                     text = "  ${entries.size}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     fontSize = 12.sp,
-                    style = MaterialTheme.typography.bodySmall.copy(shadow = logTextShadow()),
+                    style = MiuixTheme.textStyles.body2.copy(shadow = logTextShadow()),
                 )
                 Text(
                     text = "  ${if (followLatest) texts.following else texts.notFollowing}",
                     color =
                         if (followLatest) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MiuixTheme.colorScheme.onSurfaceVariantSummary
                         } else {
-                            MaterialTheme.colorScheme.tertiary
+                            MiuixTheme.colorScheme.primary
                         },
                     fontSize = 12.sp,
-                    style = MaterialTheme.typography.bodySmall.copy(shadow = logTextShadow()),
+                    style = MiuixTheme.textStyles.body2.copy(shadow = logTextShadow()),
                 )
                 Spacer(Modifier.weight(1f))
                 IconButton(
@@ -374,7 +381,7 @@ private fun LiveLogPanel(
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        Icons.Default.Opacity,
+                        imageVector = Icons.Default.Opacity,
                         contentDescription = texts.switchOpacity,
                         tint = contentColor,
                     )
@@ -400,7 +407,7 @@ private fun LiveLogPanel(
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        Icons.Default.DeleteSweep,
+                        imageVector = Icons.Default.DeleteSweep,
                         contentDescription = texts.clearLog,
                         tint = contentColor,
                     )
@@ -410,12 +417,17 @@ private fun LiveLogPanel(
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        imageVector = Icons.Default.Close,
                         contentDescription = texts.closeLog,
                         tint = contentColor,
                     )
                 }
             }
+
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MiuixTheme.colorScheme.dividerLine,
+            )
 
             SelectionContainer {
                 LazyColumn(
@@ -438,14 +450,15 @@ private fun LiveLogPanel(
                         .align(Alignment.BottomEnd)
                         .padding(16.dp),
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                contentColor = MiuixTheme.colorScheme.onSurface,
                 shadowElevation = 4.dp,
             ) {
                 Icon(
-                    Icons.Default.KeyboardArrowDown,
+                    imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = texts.returnToBottom,
                     modifier = Modifier.padding(10.dp),
+                    tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -469,7 +482,7 @@ private fun LogLine(entry: LiveLogEntry) {
                 withStyle(SpanStyle(color = levelColor.copy(alpha = 0.85f))) {
                     append("/${entry.tag}: ")
                 }
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurface)) {
+                withStyle(SpanStyle(color = MiuixTheme.colorScheme.onSurface)) {
                     append(entry.message.trimStart('\r', '\n'))
                 }
             },
@@ -480,25 +493,25 @@ private fun LogLine(entry: LiveLogEntry) {
         fontFamily = FontFamily.Monospace,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        style = MaterialTheme.typography.bodySmall.copy(shadow = logTextShadow()),
+        style = MiuixTheme.textStyles.body2.copy(shadow = logTextShadow()),
     )
 }
 
 @Composable
 private fun logLevelColor(level: String): Color =
     when (level.uppercase().firstOrNull()) {
-        'E', 'F' -> MaterialTheme.colorScheme.error
-        'W' -> MaterialTheme.colorScheme.tertiary
-        'I' -> MaterialTheme.colorScheme.primary
-        'D' -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        'E', 'F' -> MiuixTheme.colorScheme.error
+        'W' -> AppColors.warning
+        'I' -> MiuixTheme.colorScheme.primary
+        'D' -> MiuixTheme.colorScheme.onSurfaceVariantActions
+        else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
     }
 
 @Composable
 private fun logTextShadow(): Shadow =
     Shadow(
         color =
-            if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+            if (MiuixTheme.colorScheme.surface.luminance() > 0.5f) {
                 Color.White
             } else {
                 Color.Black

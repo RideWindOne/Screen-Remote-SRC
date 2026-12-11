@@ -116,6 +116,8 @@ class SessionDialogState(
     var showSessionAddressDialog by mutableStateOf(false)
     var showConnectionLatencyTest by mutableStateOf(false)
     var showRemoteAppSelector by mutableStateOf(false)
+    var remoteAppLabels by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
 
     init {
         if (config.compatibilityMode) {
@@ -136,6 +138,18 @@ class SessionDialogState(
 
     fun updateCapabilityCache(transform: DeviceCapabilityCache.() -> DeviceCapabilityCache) {
         capabilityCache = capabilityCache.transform()
+    }
+
+    fun rememberRemoteAppLabels(labels: Map<String, String>) {
+        val valid = labels.filterValues { it.isNotBlank() }
+        if (valid.isEmpty()) return
+        remoteAppLabels = remoteAppLabels + valid
+    }
+
+    fun remoteAppLabelFor(startApp: String): String? {
+        val packageName = startApp.trim().substringBefore('/')
+        if (packageName.isEmpty()) return null
+        return remoteAppLabels[packageName]?.takeIf { it.isNotBlank() && it != packageName }
     }
 
     fun updateGameMode(enabled: Boolean) {

@@ -329,6 +329,23 @@ class SessionRepository(
         }
     }
 
+    suspend fun reorderSessions(orderedIds: List<String>) {
+        if (orderedIds.size < 2) return
+        context.sessionDataStore.edit { preferences ->
+            val currentJson = preferences[Keys.SESSIONS] ?: "[]"
+            val currentList =
+                try {
+                    json.decodeFromString<List<SessionData>>(currentJson)
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            val updatedList = reorderSessionsByIds(currentList, orderedIds)
+            if (updatedList != currentList) {
+                preferences[Keys.SESSIONS] = json.encodeToString(updatedList)
+            }
+        }
+    }
+
     suspend fun updateSession(sessionData: SessionData) {
         context.sessionDataStore.edit { preferences ->
             val currentJson = preferences[Keys.SESSIONS] ?: "[]"
@@ -451,6 +468,37 @@ internal fun removeGroupReferences(
         val validGroupIds = session.groupIds.filterNot { it == groupId }.distinct()
         if (validGroupIds == session.groupIds) session else session.copy(groupIds = validGroupIds)
     }
+
+/**
+ * Reorder sessions matching [orderedIds] within their existing slots in [current].
+ *
+ * When a group filter is active, [orderedIds] contains only the visible subset; non-matching
+ * sessions stay at their original indices while visible sessions are placed into the matched
+ * slots in the requested order.
+ */
+internal fun reorderSessionsByIds(
+    current: List<SessionData>,
+    orderedIds: List<String>,
+): List<SessionData> {
+    if (current.size < 2 || orderedIds.size < 2) return current
+    val uniqueCurrent = current.distinctBy(SessionData::id)
+    val byId = uniqueCurrent.associateBy(SessionData::id)
+    val validOrderedIds = orderedIds.distinct().filter(byId::containsKey)
+    if (validOrderedIds.size < 2) return current
+
+    val targetSet = validOrderedIds.toSet()
+    val matchedSlots =
+        uniqueCurrent.indices.filter { index ->
+            uniqueCurrent[index].id in targetSet
+        }
+    if (matchedSlots.size != validOrderedIds.size) return current
+
+    val reordered = uniqueCurrent.toMutableList()
+    matchedSlots.forEachIndexed { orderIndex, slotIndex ->
+        reordered[slotIndex] = byId.getValue(validOrderedIds[orderIndex])
+    }
+    return reordered
+}
 
 const val LOCAL_DEVICE_ID = "local_device_session"
 const val LOCAL_DEVICE_NAME = "本机"

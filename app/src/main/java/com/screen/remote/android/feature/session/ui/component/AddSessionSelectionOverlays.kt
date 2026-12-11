@@ -79,6 +79,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -128,7 +129,8 @@ import com.screen.remote.android.feature.session.ui.ConnectionLatencyTestPage
 import com.screen.remote.android.feature.session.ui.SessionManagementCenteredDialog
 import com.screen.remote.android.feature.session.ui.SessionManagementControlHeight
 import com.screen.remote.android.feature.session.ui.SessionManagementSearchField
-import com.screen.remote.android.feature.session.ui.quoteShellArg
+import com.screen.remote.android.feature.session.ui.ensureLocalDadbHelperJar
+import com.screen.remote.android.feature.session.ui.sanitizeAppTitle
 import com.screen.remote.android.infrastructure.adb.connection.AdbConnectionManager
 import com.screen.remote.android.infrastructure.adb.mdns.MdnsDiscoveredConnectService
 import com.screen.remote.android.infrastructure.adb.mdns.MdnsDiscoveredTcpService
@@ -166,7 +168,10 @@ internal fun AddSessionDialogOverlays(
     )
     RemoteAppSelectionOverlay(state = state, sessionId = sessionId, cache = remoteAppCache)
 }
-internal data class RemoteLaunchableApp(val packageName: String)
+internal data class RemoteLaunchableApp(
+    val packageName: String,
+    val appName: String = "",
+)
 internal class RemoteLaunchableAppCache {
     private val appsByDevice = mutableMapOf<String, List<RemoteLaunchableApp>>()
     fun get(deviceKey: String): List<RemoteLaunchableApp>? = appsByDevice[deviceKey]
@@ -203,24 +208,20 @@ internal fun RemoteAppSelectionOverlay(
         mutableStateOf(false)
     }
 
-    fun search() {
-        val keyword = query.trim()
-        if (loading) return
+    fun resolveDeviceKey(): Pair<List<ConnectionCandidate>, String> {
         val candidates = state.codecDetectionCandidates(sessionId)
         val deviceKey = candidates.sortedBy(ConnectionCandidate::priority).joinToString("|") {
             it.deviceIdentifier()
         }
-        val filterApps: (List<RemoteLaunchableApp>) -> List<RemoteLaunchableApp> = { source ->
-            if (keyword.isEmpty()) {
-                source
-            } else {
-                source.filter {
-                    it.packageName.contains(keyword, ignoreCase = true)
-                }
-            }
-        }
+        return candidates to deviceKey
+    }
+
+    fun search() {
+        if (loading) return
+        val (candidates, deviceKey) = resolveDeviceKey()
         cache.get(deviceKey)?.let { cached ->
-            apps = filterApps(cached)
+            state.rememberRemoteAppLabels(cached.associate { it.packageName to it.appName })
+            apps = filterRemoteLaunchableApps(cached, query)
             error = null
             hasSearched = true
             return
@@ -238,25 +239,42 @@ internal fun RemoteAppSelectionOverlay(
                                 shellPassword = state.config.shellPassword,
                             ).getOrNull()
                         } ?: error("No reachable remote device")
-                    val remoteFilter = keyword.takeIf(String::isNotEmpty)?.let { value ->
-                        " | grep -i -F -- ${quoteShellArg(value)} || true"
-                    }.orEmpty()
                     val launcherOutput = connection.executeShell(
-                        "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER$remoteFilter",
+                        "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER",
                         retryOnFailure = false,
                     ).getOrThrow()
                     val homeOutput = connection.executeShell(
-                        "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME$remoteFilter",
+                        "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
                         retryOnFailure = false,
                     ).getOrNull().orEmpty()
-                    parseRemoteLaunchableApps("$launcherOutput\n$homeOutput")
+                    val combinedOutput = "$launcherOutput\n$homeOutput"
+                    val packageNames = parseRemoteLaunchablePackageNames(combinedOutput)
+                    val labelsByPackage = if (packageNames.isEmpty()) {
+                        emptyMap()
+                    } else {
+                        runCatching {
+                            val helperJar = ensureLocalDadbHelperJar(context)
+                            connection.loadAppsWithHelper(
+                                includeUser = true,
+                                includeSystem = true,
+                                includeEnabled = true,
+                                includeDisabled = false,
+                                fields = setOf("label"),
+                                packageNames = packageNames.toSet(),
+                                localHelperJar = helperJar,
+                            ).getOrElse { emptyList() }
+                                .associate { remoteApp ->
+                                    remoteApp.packageName to sanitizeAppTitle(remoteApp.label, remoteApp.packageName)
+                                }
+                        }.getOrElse { emptyMap() }
+                    }
+                    parseRemoteLaunchableApps(combinedOutput, labelsByPackage)
                 }
             }
             result.onSuccess { loadedApps ->
-                if (keyword.isEmpty()) {
-                    cache.put(deviceKey, loadedApps)
-                }
-                apps = filterApps(loadedApps)
+                cache.put(deviceKey, loadedApps)
+                state.rememberRemoteAppLabels(loadedApps.associate { it.packageName to it.appName })
+                apps = filterRemoteLaunchableApps(loadedApps, query)
             }
             result.onFailure { failure -> error = failure.message ?: SessionTexts.ERROR_REMOTE_APP_LIST.get() }
             loading = false
@@ -271,8 +289,14 @@ internal fun RemoteAppSelectionOverlay(
     ) {
         SessionManagementSearchField(
             value = query,
-            onValueChange = {
-                query = it
+            onValueChange = { newQuery ->
+                query = newQuery
+                if (hasSearched) {
+                    val (_, deviceKey) = resolveDeviceKey()
+                    cache.get(deviceKey)?.let { cached ->
+                        apps = filterRemoteLaunchableApps(cached, newQuery)
+                    }
+                }
             },
             onSearch = {
                 search()
@@ -343,11 +367,37 @@ internal fun RemoteAppSelectionOverlay(
                                 },
                             color = Color.Transparent,
                         ) {
-                            Text(
-                                text = app.packageName,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            val hasAppName = app.appName.isNotBlank() && app.appName != app.packageName
+                            if (hasAppName) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = app.appName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = app.packageName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = app.packageName,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                         AppDivider()
                     }
@@ -357,13 +407,47 @@ internal fun RemoteAppSelectionOverlay(
     }
 }
 
-internal fun parseRemoteLaunchableApps(output: String): List<RemoteLaunchableApp> =
+internal fun parseRemoteLaunchablePackageNames(output: String): List<String> =
     output.lineSequence().map(String::trim).mapNotNull { line ->
         val component = line.substringAfterLast(' ').substringBefore('/')
         component.takeIf {
             it.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+"))
         }
-    }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map(::RemoteLaunchableApp).toList()
+    }.distinct().toList()
+
+internal fun parseRemoteLaunchableApps(
+    output: String,
+    labelsByPackage: Map<String, String> = emptyMap(),
+): List<RemoteLaunchableApp> =
+    parseRemoteLaunchablePackageNames(output)
+        .map { packageName ->
+            val label = labelsByPackage[packageName]?.trim().orEmpty()
+                .takeIf { it.isNotEmpty() && it != packageName }
+                .orEmpty()
+            RemoteLaunchableApp(
+                packageName = packageName,
+                appName = label,
+            )
+        }
+        .sortedWith(
+            compareBy<RemoteLaunchableApp, String>(String.CASE_INSENSITIVE_ORDER) {
+                it.appName.ifBlank { it.packageName }
+            }.thenBy(String.CASE_INSENSITIVE_ORDER) {
+                it.packageName
+            },
+        )
+
+internal fun filterRemoteLaunchableApps(
+    apps: List<RemoteLaunchableApp>,
+    query: String,
+): List<RemoteLaunchableApp> {
+    val keyword = query.trim()
+    if (keyword.isEmpty()) return apps
+    return apps.filter { app ->
+        app.appName.contains(keyword, ignoreCase = true) ||
+            app.packageName.contains(keyword, ignoreCase = true)
+    }
+}
 
 @Composable
 internal fun VideoEncoderSelectionOverlay(state: SessionDialogState, sessionId: String?) {

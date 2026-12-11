@@ -30,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +50,9 @@ import com.screen.remote.android.core.common.AppDimens
 import com.screen.remote.android.core.designsystem.component.AppDivider
 import com.screen.remote.android.core.i18n.ManagementTexts
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.FloatingActionButton as MiuixFloatingActionButton
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val ManagementFabInset = 20.dp
 private val ManagementFabIconSize = 18.dp
@@ -352,19 +353,22 @@ internal fun SessionManagementAddFab(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    SmallFloatingActionButton(
+    MiuixFloatingActionButton(
         onClick = onClick,
         modifier =
             modifier
                 .navigationBarsPadding()
                 .padding(end = ManagementFabInset, bottom = ManagementFabInset),
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        containerColor = MiuixTheme.colorScheme.primary,
+        shadowElevation = 3.dp,
+        minWidth = 40.dp,
+        minHeight = 40.dp,
     ) {
         Icon(
             imageVector = Icons.Default.Add,
             contentDescription = contentDescription,
             modifier = Modifier.size(ManagementFabIconSize),
+            tint = MiuixTheme.colorScheme.onPrimary,
         )
     }
 }

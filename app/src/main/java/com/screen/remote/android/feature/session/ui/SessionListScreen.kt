@@ -4,12 +4,19 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,8 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.screen.remote.android.core.common.manager.rememberText
 import com.screen.remote.android.core.common.util.DeviceTransportSerial
 import com.screen.remote.android.core.data.repository.SessionData
@@ -139,17 +148,67 @@ fun SessionsScreen(
         }
     }
 
+    val lazyListState = rememberLazyListState()
+    val dragState =
+        rememberSessionListDragState(
+            lazyListState = lazyListState,
+            sessions = filteredSessions,
+            onReorderCommit = viewModel::reorderSessions,
+        )
+    val displayedSessions = dragState.displayedSessions(filteredSessions)
+
     Column(modifier = Modifier.fillMaxSize()) {
 
-        if (filteredSessions.isEmpty()) {
+        if (displayedSessions.isEmpty()) {
             EmptySessionsView()
         } else {
+            val canReorder = displayedSessions.size > 1
             LazyColumn(
+                state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                itemsIndexed(filteredSessions) { index, sessionData ->
+                itemsIndexed(
+                    items = displayedSessions,
+                    key = { _, sessionData -> sessionData.id },
+                ) { index, sessionData ->
+                    val isDragging = dragState.draggingSessionId == sessionData.id
+                    val settledDragOffset = remember(sessionData.id) { Animatable(0f) }
+                    LaunchedEffect(isDragging, dragState.draggingOffsetPx) {
+                        if (isDragging) {
+                            settledDragOffset.snapTo(dragState.draggingOffsetPx)
+                        } else if (settledDragOffset.value != 0f) {
+                            settledDragOffset.animateTo(
+                                targetValue = 0f,
+                                animationSpec =
+                                    spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMedium,
+                                    ),
+                            )
+                        }
+                    }
+                    val dragScale by
+                        animateFloatAsState(
+                            targetValue = if (isDragging) 1.02f else 1f,
+                            animationSpec =
+                                spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                            label = "sessionCardDragScale",
+                        )
+                    val dragShadowElevation by
+                        animateDpAsState(
+                            targetValue = if (isDragging) 10.dp else 0.dp,
+                            animationSpec =
+                                spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                            label = "sessionCardDragShadow",
+                        )
                     val isRemoteConnected = connectedSessionId == sessionData.id
                     val isConnecting =
                         (connectStatus is ConnectStatus.Connecting &&
@@ -168,10 +227,46 @@ fun SessionsScreen(
                         session = sessionCardModel(sessionData, isRemoteConnected),
                         sessionData = sessionData,
                         index = index,
+                        modifier =
+                            Modifier
+                                .animateItem(
+                                    fadeInSpec = null,
+                                    placementSpec =
+                                        if (isDragging) {
+                                            null
+                                        } else {
+                                            spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow,
+                                            )
+                                        },
+                                    fadeOutSpec = null,
+                                )
+                                .zIndex(if (isDragging) 1f else 0f)
+                                .graphicsLayer {
+                                    translationY =
+                                        if (isDragging) {
+                                            dragState.draggingOffsetPx
+                                        } else {
+                                            settledDragOffset.value
+                                        }
+                                    scaleX = dragScale
+                                    scaleY = dragScale
+                                    alpha = if (isDragging) 0.96f else 1f
+                                    shadowElevation = dragShadowElevation.toPx()
+                                    shape = RoundedCornerShape(12.dp)
+                                },
                         isConnected = isRemoteConnected,
                         endpointStatus = badgeState.status,
                         displayTransport = badgeState.displayTransport,
                         isConnecting = isConnecting,
+                        isDragging = isDragging,
+                        isAnyDragging = dragState.isAnyDragging,
+                        canReorder = canReorder,
+                        onDragStart = { dragState.startDrag(sessionData.id) },
+                        onDragDelta = dragState::dragBy,
+                        onDragEnd = dragState::finishDrag,
+                        onDragCancel = dragState::cancelDrag,
                         isResettingConnection = sessionData.id in resettingConnectionSessionIds,
                         onClick = {
                             if (sessionData.isLocalDevice) {

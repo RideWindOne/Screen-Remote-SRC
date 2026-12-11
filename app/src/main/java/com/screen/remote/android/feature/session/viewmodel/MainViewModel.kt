@@ -188,6 +188,8 @@ class MainViewModel(
 
     fun removeSession(id: String) = sessionViewModel.removeSession(id)
 
+    fun reorderSessions(orderedIds: List<String>) = sessionViewModel.reorderSessions(orderedIds)
+
     fun copySession(sessionData: SessionData) = sessionViewModel.copySession(sessionData)
 
     fun addLocalDeviceSession(port: Int = 5555) = sessionViewModel.addLocalDeviceSession(port)

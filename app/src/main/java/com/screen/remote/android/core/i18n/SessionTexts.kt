@@ -45,6 +45,7 @@ object SessionTexts {
     val SESSION_COPY_URL = TextPair("复制 URL", "Copy URL")
     val SESSION_MANAGE = TextPair("管理功能", "Manage")
     val SESSION_GAME_MODE_BADGE = TextPair("游戏", "Game")
+    val SESSION_DRAG_TO_REORDER = TextPair("拖动排序", "Drag to reorder")
     val SESSION_RESET_CONNECTION = TextPair("重置连接并重新检测", "Reset link & redetect")
     val SESSION_RESET_CONNECTION_SUCCESS = TextPair(
         "ADB 连接和自动探测缓存已重置，下次连接将重新建链并检测编解码器",
@@ -345,7 +346,7 @@ object SessionTexts {
     val DIALOG_SELECT_REMOTE_APP = TextPair("选择远端 App", "Select Remote App")
     val PLACEHOLDER_START_APP = TextPair("远端应用包名", "Remote app package")
     val PLACEHOLDER_SHELL_PASSWORD = TextPair("可选", "Optional")
-    val PLACEHOLDER_SEARCH_REMOTE_APP = TextPair("搜索包名", "Search package")
+    val PLACEHOLDER_SEARCH_REMOTE_APP = TextPair("搜索应用名称或包名", "Search app name or package")
     val STATUS_LOADING_REMOTE_APPS = TextPair("正在读取远端应用…", "Loading remote apps…")
     val STATUS_ENTER_REMOTE_APP_QUERY =
         TextPair("输入关键字后点击 Q，或直接查询全部", "Search keyword, or tap All")

@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -466,16 +467,45 @@ internal fun StartAppSection(state: SessionDialogState) {
     }
 }
 
+internal fun formatStartAppDisplayText(
+    startApp: String,
+    appLabel: String?,
+): String {
+    val raw = startApp.trim()
+    if (raw.isEmpty()) return ""
+    val packageName = raw.substringBefore('/')
+    val label = appLabel?.trim().orEmpty()
+    return if (label.isNotEmpty() && label != packageName) {
+        "$label ($raw)"
+    } else {
+        raw
+    }
+}
+
 @Composable
 internal fun StartAppFields(state: SessionDialogState) {
+    var isFocused by remember { mutableStateOf(false) }
+    val displayValue = if (isFocused) {
+        state.config.startApp
+    } else {
+        formatStartAppDisplayText(
+            startApp = state.config.startApp,
+            appLabel = state.remoteAppLabelFor(state.config.startApp),
+        )
+    }
     LabeledRow(label = SessionTexts.LABEL_START_APP.get()) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
-                value = state.config.startApp,
-                onValueChange = { value -> state.updateConfig { copy(startApp = value.trim()) } },
+                value = displayValue,
+                onValueChange = { value ->
+                    if (isFocused) {
+                        state.updateConfig { copy(startApp = value.trim()) }
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
-                    .height(AppDimens.listItemHeight),
+                    .height(AppDimens.listItemHeight)
+                    .onFocusChanged { isFocused = it.isFocused },
                 textStyle = MaterialTheme.typography.bodySmall.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.End,

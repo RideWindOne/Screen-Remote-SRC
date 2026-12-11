@@ -1,6 +1,8 @@
 package com.screen.remote.android.feature.session.ui
 
 import android.annotation.SuppressLint
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -35,9 +37,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.screen.remote.android.core.common.manager.rememberText
@@ -64,10 +69,18 @@ fun SessionCard(
     session: ScrcpySession,
     sessionData: SessionData?,
     index: Int,
+    modifier: Modifier = Modifier,
     isConnected: Boolean = false,
     endpointStatus: SessionEndpointStatus = SessionEndpointStatus.UNAVAILABLE,
     displayTransport: ConnectionTransport = ConnectionTransport.TCP,
     isConnecting: Boolean = false,
+    isDragging: Boolean = false,
+    isAnyDragging: Boolean = false,
+    canReorder: Boolean = false,
+    onDragStart: () -> Unit = {},
+    onDragDelta: (Float) -> Unit = {},
+    onDragEnd: () -> Unit = {},
+    onDragCancel: () -> Unit = {},
     onClick: () -> Unit = {},
     onConnect: () -> Unit = {},
     onManage: () -> Unit = {},
@@ -78,13 +91,27 @@ fun SessionCard(
     onResetConnection: () -> Unit = {},
     onDelete: () -> Unit = {},
 ) {
-    val cardColor = getCardColorByIndex(index)
-    val cardContentColor = cardForegroundColor(cardColor)
+    val targetCardColor = getCardColorByIndex(index)
+    val cardColor by
+        animateColorAsState(
+            targetValue = targetCardColor,
+            animationSpec = tween(durationMillis = 180),
+            label = "sessionCardColor",
+        )
+    val cardContentColor by
+        animateColorAsState(
+            targetValue = cardForegroundColor(targetCardColor),
+            animationSpec = tween(durationMillis = 180),
+            label = "sessionCardForegroundColor",
+        )
     val cardMutedContentColor = cardContentColor.copy(alpha = 0.9f)
-    val connectionResetEnabled = !isConnecting && !isResettingConnection
+    val connectionResetEnabled = !isConnecting && !isResettingConnection && !isAnyDragging
     var showMenu by remember { mutableStateOf(false) }
     var menuOffsetX by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
+    val currentIsConnecting by rememberUpdatedState(isConnecting)
+    val currentIsAnyDragging by rememberUpdatedState(isAnyDragging)
+    val currentOnClick by rememberUpdatedState(onClick)
     val txtClickToConnect = rememberText(SessionTexts.SESSION_CLICK_TO_CONNECT)
     val txtConnected = rememberText(SessionTexts.SESSION_CONNECTED)
     val txtEditSession = rememberText(SessionTexts.SESSION_EDIT)
@@ -94,23 +121,30 @@ fun SessionCard(
     val txtCopyUrl = rememberText(SessionTexts.SESSION_COPY_URL)
     val txtManage = rememberText(SessionTexts.SESSION_MANAGE)
     val txtGameModeBadge = rememberText(SessionTexts.SESSION_GAME_MODE_BADGE)
+    val txtDragToReorder = rememberText(SessionTexts.SESSION_DRAG_TO_REORDER)
     val txtResetConnection = rememberText(SessionTexts.SESSION_RESET_CONNECTION)
     val txtLocalDeviceHint = rememberText(SessionTexts.SESSION_LOCAL_DEVICE_HINT)
 
+    LaunchedEffect(isAnyDragging) {
+        if (isAnyDragging) {
+            showMenu = false
+        }
+    }
+
     MiuixCard(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .height(120.dp)
-                .pointerInput(Unit) {
+                .pointerInput(session.id) {
                     detectTapGestures(
                         onTap = {
-                            if (!isConnecting) {
-                                onClick()
+                            if (!currentIsConnecting && !currentIsAnyDragging) {
+                                currentOnClick()
                             }
                         },
                         onLongPress = { offset ->
-                            if (!isConnecting) {
+                            if (!currentIsConnecting && !currentIsAnyDragging) {
                                 with(density) {
                                     menuOffsetX = offset.x.toDp() - (size.width / 2f).toDp() + 25.dp
                                 }
@@ -164,34 +198,56 @@ fun SessionCard(
                 )
             }
 
-            Text(
-                text = if (session.isLocalDevice) txtLocalDeviceHint else if (isConnected) txtConnected else txtClickToConnect,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.align(Alignment.BottomStart),
-                color = cardMutedContentColor,
-            )
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = if (session.isLocalDevice) txtLocalDeviceHint else if (isConnected) txtConnected else txtClickToConnect,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cardMutedContentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
 
-            if (sessionData != null) {
-                IconButton(
-                    onClick = onResetConnection,
-                    enabled = connectionResetEnabled,
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(32.dp),
-                ) {
-                    if (isResettingConnection) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = cardMutedContentColor,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = txtResetConnection,
-                            tint = cardContentColor.copy(alpha = if (connectionResetEnabled) 0.9f else 0.4f),
-                            modifier = Modifier.size(18.dp),
+                if (sessionData != null) {
+                    IconButton(
+                        onClick = onResetConnection,
+                        enabled = connectionResetEnabled,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        if (isResettingConnection) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = cardMutedContentColor,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = txtResetConnection,
+                                tint = cardContentColor.copy(alpha = if (connectionResetEnabled) 0.9f else 0.4f),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+
+                    if (canReorder) {
+                        SessionDragHandle(
+                            sessionId = sessionData.id,
+                            enabled = !isConnecting,
+                            isDragging = isDragging,
+                            tint = cardContentColor,
+                            contentDescription = txtDragToReorder,
+                            onDragStart = onDragStart,
+                            onDragDelta = onDragDelta,
+                            onDragEnd = onDragEnd,
+                            onDragCancel = onDragCancel,
                         )
                     }
                 }

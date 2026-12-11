@@ -78,6 +78,13 @@ class SessionViewModel(
         }
     }
 
+    fun reorderSessions(orderedIds: List<String>) {
+        if (orderedIds.size < 2) return
+        viewModelScope.launch {
+            sessionRepository.reorderSessions(orderedIds)
+        }
+    }
+
     fun addLocalDeviceSession(port: Int = 5555) {
         viewModelScope.launch {
             sessionRepository.addLocalDeviceSession(port)
