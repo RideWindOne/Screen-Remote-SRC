@@ -484,6 +484,10 @@ private suspend fun waitForPatternLock(
     // 没有缓存位置，进行完整检测循环
     val maxWaitTime = 30000L // 最多等待30秒
     val startTime = System.currentTimeMillis()
+    // 再次亮屏+滑动的最小间隔：锁屏壁纸界面没有图案输入框，且部分机型亮屏后很快又熄屏，
+    // 检测不到时需要周期性重新亮屏并滑动一次，把图案输入框唤出来再继续检测
+    val minWakeSwipeInterval = 2000L
+    var lastWakeSwipeTime = startTime
 
     while (System.currentTimeMillis() - startTime < maxWaitTime) {
         val result = tryFindPatternLockArea(controlViewModel, screenWidth, screenHeight)
@@ -495,6 +499,17 @@ private suspend fun waitForPatternLock(
             }
             android.widget.Toast.makeText(context, "已检测到图案密码框，正在输入...", android.widget.Toast.LENGTH_SHORT).show()
             return result
+        }
+
+        // 未检测到图案输入框：可能处于锁屏壁纸界面（无图案框），或屏幕又已熄灭，
+        // 此时先重新亮屏并滑动一次，再继续检测
+        val now = System.currentTimeMillis()
+        if (now - lastWakeSwipeTime >= minWakeSwipeInterval) {
+            android.util.Log.d("PatternLock", "Pattern lock not found, waking screen and swiping again...")
+            controlViewModel.sendKeyEvent(224) // KEYCODE_WAKEUP
+            kotlinx.coroutines.delay(300)
+            swipeDiagonalUp(controlViewModel, screenWidth, screenHeight)
+            lastWakeSwipeTime = System.currentTimeMillis()
         }
         kotlinx.coroutines.delay(pollInterval.toLong())
     }
