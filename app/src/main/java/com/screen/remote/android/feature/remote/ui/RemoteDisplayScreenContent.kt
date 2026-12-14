@@ -205,12 +205,14 @@ internal fun RemoteDisplayScreenContent(
             onTextPasswordComplete = { password ->
                 routeState.showPatternLockDialog.value = false
                 scope.launch {
-                    val result = controlViewModel.sendText(password)
-                    result.onSuccess {
-                        android.widget.Toast.makeText(context, "密码已发送", android.widget.Toast.LENGTH_SHORT).show()
-                    }.onFailure {
-                        android.widget.Toast.makeText(context, "发送失败：${it.message}", android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    sendTextPasswordToRemote(
+                        password = password,
+                        controlViewModel = controlViewModel,
+                        screenWidth = routeState.videoWidth,
+                        screenHeight = routeState.videoHeight,
+                        context = context,
+                        pollInterval = activeSessionData?.config?.patternLockPollInterval ?: 200,
+                    )
                 }
             },
             onClearCache = {
@@ -264,6 +266,16 @@ private suspend fun sendPatternToRemote(
 
         // 循环检测图案锁，直到出现为止（自动滑动或用户手动滑动后自动检测）
         val patternArea = waitForPatternLock(controlViewModel, actualWidth, actualHeight, context, pollInterval, sessionId, useCache)
+        if (patternArea == null) {
+            // 探测不到就停止，不做几何盲点：盲点很可能落空并累积图案错误次数，导致设备被锁定
+            android.util.Log.w("PatternLock", "Pattern lock area not detected, abort sending pattern")
+            android.widget.Toast.makeText(
+                context,
+                "未检测到图案密码框，已停止发送。请手动点亮屏幕并滑到解锁界面后重试",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
         val patternAreaLeft = patternArea.left
         val patternAreaTop = patternArea.top
         val patternAreaWidth = patternArea.width
@@ -343,6 +355,131 @@ private suspend fun sendPatternToRemote(
 }
 
 /**
+ * 将文本密码 / PIN 码发送到远程设备
+ *
+ * 锁屏状态下密码输入框没有焦点，直接 sendText 会被丢弃或写进壁纸，
+ * 因此这里先亮屏、滑到密码输入界面，定位并点击输入框，再发送文本并回车确认。
+ */
+private suspend fun sendTextPasswordToRemote(
+    password: String,
+    controlViewModel: ControlViewModel,
+    screenWidth: Int,
+    screenHeight: Int,
+    context: android.content.Context,
+    pollInterval: Int = 200,
+) {
+    if (password.isEmpty()) return
+
+    try {
+        val displayInfo = controlViewModel.getTargetDisplayInfo(refresh = true).getOrNull()
+        val actualWidth = displayInfo?.currentWidth ?: screenWidth
+        val actualHeight = displayInfo?.currentHeight ?: screenHeight
+
+        android.util.Log.d("PatternLock", "Waking up screen for text password...")
+        controlViewModel.sendKeyEvent(224) // KEYCODE_WAKEUP
+        delay(500)
+        swipeDiagonalUp(controlViewModel, actualWidth, actualHeight)
+        delay(800)
+
+        val inputArea = waitForPasswordInput(controlViewModel, actualWidth, actualHeight, pollInterval)
+        if (inputArea == null) {
+            android.util.Log.w("PatternLock", "Password input not found, abort sending text")
+            android.widget.Toast.makeText(
+                context,
+                "未找到密码输入框，已停止发送。请手动点亮屏幕并滑到密码输入界面后重试",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
+
+        // 先点一下输入框，让锁屏密码框获得焦点
+        val tapX = inputArea.left + inputArea.width / 2
+        val tapY = inputArea.top + inputArea.height / 2
+        val pointerId = 3L
+        controlViewModel.sendTouchEvent(
+            action = android.view.MotionEvent.ACTION_DOWN,
+            pointerId = pointerId,
+            x = tapX,
+            y = tapY,
+            screenWidth = actualWidth,
+            screenHeight = actualHeight,
+        )
+        delay(60)
+        controlViewModel.sendTouchEvent(
+            action = android.view.MotionEvent.ACTION_UP,
+            pointerId = pointerId,
+            x = tapX,
+            y = tapY,
+            screenWidth = actualWidth,
+            screenHeight = actualHeight,
+        )
+        delay(400)
+
+        var sendError: String? = null
+        controlViewModel.sendText(password).onFailure { sendError = it.message }
+        if (sendError != null) {
+            android.widget.Toast.makeText(context, "发送失败：$sendError", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        delay(300)
+
+        // 回车确认，等同用户按下软键盘的"完成"
+        controlViewModel.sendKeyEvent(66) // KEYCODE_ENTER
+        android.util.Log.d("PatternLock", "Text password sent to ($tapX,$tapY)")
+        android.widget.Toast.makeText(context, "密码已发送", android.widget.Toast.LENGTH_SHORT).show()
+    } catch (e: Exception) {
+        android.util.Log.e("PatternLock", "sendTextPasswordToRemote exception", e)
+        android.widget.Toast.makeText(context, "发送失败：${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * 循环查找锁屏密码输入框，找不到返回 null
+ */
+private suspend fun waitForPasswordInput(
+    controlViewModel: ControlViewModel,
+    screenWidth: Int,
+    screenHeight: Int,
+    pollInterval: Int = 200,
+): PatternLockArea? {
+    val maxWaitTime = 10000L
+    val startTime = System.currentTimeMillis()
+    var lastWakeSwipeTime = startTime
+
+    while (System.currentTimeMillis() - startTime < maxWaitTime) {
+        val snapshot = try {
+            controlViewModel.captureCurrentUiLayout().getOrNull()
+        } catch (e: Exception) {
+            android.util.Log.w("PatternLock", "dump failed while looking for password input: ${e.message}")
+            null
+        }
+
+        val node = snapshot?.nodes?.firstOrNull { item ->
+            item.bounds.hasArea() && item.visibleToUser && (
+                item.password ||
+                    item.className.contains("EditText", ignoreCase = true) ||
+                    item.className.contains("PasswordTextView", ignoreCase = true) ||
+                    item.resourceId.contains("password", ignoreCase = true)
+                )
+        }
+        if (node != null) {
+            android.util.Log.d("PatternLock", "Password input detected: ${node.className} ${node.bounds}")
+            return PatternLockArea(node.bounds.left, node.bounds.top, node.bounds.width, node.bounds.height)
+        }
+
+        val now = System.currentTimeMillis()
+        if (now - lastWakeSwipeTime >= 2000L) {
+            controlViewModel.sendKeyEvent(224) // KEYCODE_WAKEUP
+            delay(300)
+            swipeDiagonalUp(controlViewModel, screenWidth, screenHeight)
+            lastWakeSwipeTime = System.currentTimeMillis()
+        }
+        delay(pollInterval.toLong())
+    }
+    return null
+}
+
+/**
  * 斜向上滑动（从右下角滑到左上角）
  */
 private suspend fun swipeDiagonalUp(
@@ -415,13 +552,20 @@ private data class PatternLockArea(
 
 /**
  * 图案锁位置缓存管理器（持久化到 SharedPreferences）
- * 使用设备唯一标识作为 key，重新添加设备也能找到缓存
+ * 以会话 ID 为 key 缓存图案框位置，同时记录探测时的屏幕分辨率：
+ * 分辨率变化（旋转、投屏尺寸调整）后缓存失效，避免用旧坐标乱点
  */
 private object PatternLockCacheManager {
     private const val PREFS_NAME = "pattern_lock_cache"
     private const val KEY_PREFIX = "pattern_lock_"
 
-    fun save(context: android.content.Context, deviceIdentifier: String, area: PatternLockArea) {
+    fun save(
+        context: android.content.Context,
+        deviceIdentifier: String,
+        area: PatternLockArea,
+        screenWidth: Int,
+        screenHeight: Int,
+    ) {
         val prefs = context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
         val key = KEY_PREFIX + deviceIdentifier
         prefs.edit()
@@ -429,18 +573,39 @@ private object PatternLockCacheManager {
             .putInt("$key.top", area.top)
             .putInt("$key.width", area.width)
             .putInt("$key.height", area.height)
+            .putInt("$key.screenWidth", screenWidth)
+            .putInt("$key.screenHeight", screenHeight)
             .apply()
-        android.util.Log.d("PatternLock", "Cached position saved for: $deviceIdentifier")
+        android.util.Log.d("PatternLock", "Cached position saved for: $deviceIdentifier ($screenWidth x $screenHeight)")
     }
 
-    fun load(context: android.content.Context, deviceIdentifier: String): PatternLockArea? {
+    fun load(
+        context: android.content.Context,
+        deviceIdentifier: String,
+        screenWidth: Int,
+        screenHeight: Int,
+    ): PatternLockArea? {
         val prefs = context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
         val key = KEY_PREFIX + deviceIdentifier
         val left = prefs.getInt("$key.left", -1)
         if (left == -1) return null
+        val cachedWidth = prefs.getInt("$key.screenWidth", -1)
+        val cachedHeight = prefs.getInt("$key.screenHeight", -1)
+        if (cachedWidth != screenWidth || cachedHeight != screenHeight) {
+            android.util.Log.w(
+                "PatternLock",
+                "Cached position invalidated: $cachedWidth x $cachedHeight -> $screenWidth x $screenHeight",
+            )
+            clear(context, deviceIdentifier)
+            return null
+        }
         val top = prefs.getInt("$key.top", 0)
         val width = prefs.getInt("$key.width", 0)
         val height = prefs.getInt("$key.height", 0)
+        if (width <= 0 || height <= 0) {
+            clear(context, deviceIdentifier)
+            return null
+        }
         android.util.Log.d("PatternLock", "Cached position loaded for: $deviceIdentifier")
         return PatternLockArea(left, top, width, height)
     }
@@ -453,6 +618,8 @@ private object PatternLockCacheManager {
             .remove("$key.top")
             .remove("$key.width")
             .remove("$key.height")
+            .remove("$key.screenWidth")
+            .remove("$key.screenHeight")
             .apply()
         android.util.Log.d("PatternLock", "Cached position cleared for: $deviceIdentifier")
     }
@@ -460,7 +627,7 @@ private object PatternLockCacheManager {
 
 /**
  * 循环等待图案锁出现
- * 直到检测到图案锁为止
+ * 返回 null 表示超时仍未探测到图案框，调用方应放弃本次输入
  */
 private suspend fun waitForPatternLock(
     controlViewModel: ControlViewModel,
@@ -470,10 +637,10 @@ private suspend fun waitForPatternLock(
     pollInterval: Int = 200,
     sessionId: String = "",
     useCache: Boolean = true,
-): PatternLockArea {
-    // 如果启用缓存且有持久化缓存，直接使用缓存位置，不再重新检测
+): PatternLockArea? {
+    // 如果启用缓存且有持久化缓存（且分辨率一致），直接使用缓存位置，不再重新检测
     val cached = if (useCache && sessionId.isNotBlank()) {
-        PatternLockCacheManager.load(context, sessionId)
+        PatternLockCacheManager.load(context, sessionId, screenWidth, screenHeight)
     } else null
     if (cached != null) {
         android.util.Log.d("PatternLock", "Using cached pattern lock position directly for session: $sessionId")
@@ -488,17 +655,31 @@ private suspend fun waitForPatternLock(
     // 检测不到时需要周期性重新亮屏并滑动一次，把图案输入框唤出来再继续检测
     val minWakeSwipeInterval = 2000L
     var lastWakeSwipeTime = startTime
+    var consecutiveFailures = 0
+    var failureWarned = false
 
     while (System.currentTimeMillis() - startTime < maxWaitTime) {
         val result = tryFindPatternLockArea(controlViewModel, screenWidth, screenHeight)
         if (result != null) {
             android.util.Log.d("PatternLock", "Pattern lock detected after ${System.currentTimeMillis() - startTime}ms")
-            // 保存到持久化缓存（按会话ID存储）
+            // 保存到持久化缓存（按会话ID存储，附带分辨率用于失效校验）
             if (sessionId.isNotBlank()) {
-                PatternLockCacheManager.save(context, sessionId, result)
+                PatternLockCacheManager.save(context, sessionId, result, screenWidth, screenHeight)
             }
             android.widget.Toast.makeText(context, "已检测到图案密码框，正在输入...", android.widget.Toast.LENGTH_SHORT).show()
             return result
+        }
+
+        // 连续抓不到界面（例如 Keyguard 安全窗口拒绝 uiautomator dump），提示一次，避免用户干等
+        consecutiveFailures++
+        if (!failureWarned && consecutiveFailures >= 5) {
+            failureWarned = true
+            android.util.Log.w("PatternLock", "UI layout dump keeps failing, Keyguard may reject uiautomator dump")
+            android.widget.Toast.makeText(
+                context,
+                "连续抓取界面失败，系统可能拒绝读取锁屏界面，正在重试...",
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
         }
 
         // 未检测到图案输入框：可能处于锁屏壁纸界面（无图案框），或屏幕又已熄灭，
@@ -507,20 +688,16 @@ private suspend fun waitForPatternLock(
         if (now - lastWakeSwipeTime >= minWakeSwipeInterval) {
             android.util.Log.d("PatternLock", "Pattern lock not found, waking screen and swiping again...")
             controlViewModel.sendKeyEvent(224) // KEYCODE_WAKEUP
-            kotlinx.coroutines.delay(300)
+            delay(300)
             swipeDiagonalUp(controlViewModel, screenWidth, screenHeight)
             lastWakeSwipeTime = System.currentTimeMillis()
         }
-        kotlinx.coroutines.delay(pollInterval.toLong())
+        delay(pollInterval.toLong())
     }
 
-    // 超时，使用默认位置
-    android.util.Log.w("PatternLock", "Timeout waiting for pattern lock, using default position")
-    val defaultWidth = screenWidth / 3
-    val defaultHeight = defaultWidth
-    val defaultLeft = (screenWidth - defaultWidth) / 2
-    val defaultTop = (screenHeight - defaultHeight) / 2 - screenHeight / 8
-    return PatternLockArea(defaultLeft, defaultTop, defaultWidth, defaultHeight)
+    // 超时：不做几何位置盲点，交给调用方提示并中止
+    android.util.Log.w("PatternLock", "Timeout waiting for pattern lock after ${maxWaitTime}ms")
+    return null
 }
 
 /**
@@ -543,12 +720,22 @@ private suspend fun tryFindPatternLockArea(
 
                 if (lockPatternNode != null && lockPatternNode.bounds.hasArea()) {
                     val bounds = lockPatternNode.bounds
-                    PatternLockArea(bounds.left, bounds.top, bounds.width, bounds.height)
+                    // LockPatternView 的 bounds 在部分 ROM 上不是正方形（含 padding 或横向留白），
+                    // 直接按宽高均分会把 9 个点拉偏，这里取短边居中，保证点阵等比
+                    val side = minOf(bounds.width, bounds.height)
+                    val squareLeft = bounds.left + (bounds.width - side) / 2
+                    val squareTop = bounds.top + (bounds.height - side) / 2
+                    PatternLockArea(squareLeft, squareTop, side, side)
                 } else {
                     null
                 }
             },
-            onFailure = { null },
+            onFailure = { error ->
+                // 不能静默当作"没有图案框"：Keyguard 安全窗口会拒绝 uiautomator dump
+                // （进程被 SIGKILL，表现为 exit=-119），需要留日志便于定位
+                android.util.Log.w("PatternLock", "captureCurrentUiLayout failed: ${error.message}")
+                null
+            },
         )
     } catch (e: Exception) {
         null

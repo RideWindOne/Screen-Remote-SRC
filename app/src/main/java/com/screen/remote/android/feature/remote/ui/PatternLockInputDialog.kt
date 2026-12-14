@@ -194,11 +194,26 @@ fun PatternLockInputDialog(
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "已选择 ${selectedPoints.size} 个点",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "已选择 ${selectedPoints.size} 个点",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        // 每次按下会重新开始绘制，这里额外给一个显式的清空入口
+                        OutlinedButton(
+                            onClick = { selectedPoints.clear() },
+                            enabled = selectedPoints.isNotEmpty(),
+                            modifier = Modifier.height(36.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        ) {
+                            Text("清空", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     if (onClearCache != null || onUseCacheChange != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
