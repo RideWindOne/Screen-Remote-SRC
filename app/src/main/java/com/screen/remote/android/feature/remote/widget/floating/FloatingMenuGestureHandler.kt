@@ -20,7 +20,7 @@ data class FloatingMenuActions(
     val toggleMirrorMode: () -> Unit,
     val isMirrorMode: () -> Boolean,
     val disconnect: suspend () -> Unit,
-    val reconnect: suspend () -> Unit,
+val reconnect: suspend () -> Unit,
     val backToApp: () -> Unit,
     val disableStayAwake: suspend () -> Result<Boolean>,
     val showPatternLock: () -> Unit,

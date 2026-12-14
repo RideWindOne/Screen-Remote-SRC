@@ -92,6 +92,8 @@ internal data class RemoteDisplayScreenRouteState(
     val videoHeight: Int,
     val isMirrorMode: Boolean,
     val onVideoMetricsChanged: (Int, Int, Float) -> Unit,
+    val showPatternLockDialog: androidx.compose.runtime.MutableState<Boolean>,
+    val usePatternLockCache: androidx.compose.runtime.MutableState<Boolean>,
 )
 
 @Composable
@@ -149,6 +151,8 @@ internal fun rememberRemoteDisplayScreenRouteState(
     var videoHeight by remember { mutableIntStateOf(0) }
     var isMirrorMode by remember { mutableStateOf(false) }
     val deviceResolutionAdaptedState = remember { mutableStateOf(false) }
+    val showPatternLockDialog = remember { mutableStateOf(false) }
+    val usePatternLockCache = remember { mutableStateOf(true) }
 
     LaunchedEffect(resolvedSessionData?.config?.compatibilityMode, videoResolution) {
         if (resolvedSessionData?.config?.compatibilityMode == true) {
@@ -295,6 +299,9 @@ internal fun rememberRemoteDisplayScreenRouteState(
                     connectionViewModel.clearConnectStatus()
                     connectionViewModel.disconnectFromDevice()
                 },
+                showPatternLock = {
+                    showPatternLockDialog.value = true
+                },
                 showKeyboardInput = {
                     showKeyboardInput = true
                     keyboardRequestToken += 1
@@ -376,6 +383,8 @@ internal fun rememberRemoteDisplayScreenRouteState(
         },
         showKeyboardInput = showKeyboardInput,
         onKeyboardInputVisibleChange = { showKeyboardInput = it },
+        showPatternLockDialog = showPatternLockDialog,
+        usePatternLockCache = usePatternLockCache,
         surfaceHolder = surfaceHolder,
         onSurfaceHolderChanged = { surfaceHolder = it },
         renderSurface = renderSurface,

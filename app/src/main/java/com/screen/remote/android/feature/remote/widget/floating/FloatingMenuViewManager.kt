@@ -402,6 +402,12 @@ internal class FloatingMenuMenuInteractionBinder(
             }
         }
 
+        menu.findViewById<ImageButton>(R.id.btn_pattern_lock)?.let { button ->
+            bindSimpleButton(button, onHideMenu) {
+                actions.showPatternLock()
+            }
+        }
+
         menu.findViewById<ImageButton>(R.id.btn_rotate_target)?.let { button ->
             bindSimpleButton(button, onHideMenu) {
                 scope.launch {
