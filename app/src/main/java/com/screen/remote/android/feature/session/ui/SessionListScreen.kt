@@ -50,6 +50,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.screen.remote.android.core.designsystem.component.IOSAlertDialog as AlertDialog
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 @Composable
 fun SessionsScreen(
@@ -97,6 +101,21 @@ fun SessionsScreen(
         }
     }
 
+    val preferencesManager = remember { com.screen.remote.android.core.data.datastore.PreferencesManager(context) }
+    val settingsViewModel: com.screen.remote.android.feature.settings.viewmodel.SettingsViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = com.screen.remote.android.feature.settings.viewmodel.SettingsViewModel.provideFactory(preferencesManager),
+        )
+    val settings by settingsViewModel.settings.collectAsState()
+
+    // 查询通知相关状态
+    var showQueryNotificationDialog by remember { mutableStateOf(false) }
+    var isQueryingNotifications by remember { mutableStateOf(false) }
+    var queriedNotifications by remember {
+        mutableStateOf<List<com.screen.remote.android.feature.remote.notification.DeviceNotification>>(emptyList())
+    }
+    var queryDeviceName by remember { mutableStateOf("") }
+
     SessionDeleteDialog(
         sessionToDelete = sessionToDelete,
         onConfirmDelete = { session ->
@@ -105,6 +124,71 @@ fun SessionsScreen(
         },
         onDismiss = { sessionToDelete = null },
     )
+
+
+    if (showQueryNotificationDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                showQueryNotificationDialog = false
+                queriedNotifications = emptyList()
+            },
+            title = {
+                androidx.compose.material3.Text(
+                    text =
+                        if (isQueryingNotifications) {
+                            "正在查询 $queryDeviceName 的通知..."
+                        } else {
+                            "$queryDeviceName 的通知（${queriedNotifications.size}条）"
+                        },
+                )
+            },
+            text = {
+                when {
+                    isQueryingNotifications -> androidx.compose.material3.Text("请稍候，正在连接设备并查询通知...")
+                    queriedNotifications.isEmpty() -> androidx.compose.material3.Text("暂无通知")
+                    else ->
+                        androidx.compose.foundation.layout.Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                        ) {
+                            queriedNotifications.forEach { notification ->
+                                androidx.compose.foundation.layout.Column(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                ) {
+                                    androidx.compose.material3.Text(
+                                        text = notification.title.ifBlank { "(无标题)" },
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    )
+                                    if (notification.text.isNotBlank()) {
+                                        androidx.compose.material3.Text(
+                                            text = notification.text,
+                                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    androidx.compose.material3.Text(
+                                        text = notification.packageName,
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.outline,
+                                    )
+                                }
+                                androidx.compose.material3.HorizontalDivider()
+                            }
+                        }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showQueryNotificationDialog = false
+                        queriedNotifications = emptyList()
+                    },
+                ) {
+                    androidx.compose.material3.Text("关闭")
+                }
+            },
+        )
+    }
 
     val handleManageSession: (SessionData) -> Unit = { targetSession ->
         if (targetSession.isLocalDevice) {
@@ -319,6 +403,32 @@ fun SessionsScreen(
                         },
                         onDelete = {
                             sessionToDelete = sessionCardModel(sessionData, isConnected = false)
+                        },
+                        isNotificationMonitoring =
+                            com.screen.remote.android.feature.remote.notification.NotificationMonitorManager
+                                .monitoringSessionId == sessionData.id,
+                        onStartNotificationMonitor = {
+                            com.screen.remote.android.feature.remote.notification.NotificationMonitorManager.start(
+                                context,
+                                sessionData,
+                                settings.notifyAllNotificationsOnStart,
+                                settings.blockSystemNotifications,
+                            )
+                        },
+                        onStopNotificationMonitor = {
+                            com.screen.remote.android.feature.remote.notification.NotificationMonitorManager.stop(context)
+                        },
+                        onQueryNotifications = {
+                            queryDeviceName = sessionData.name
+                            isQueryingNotifications = true
+                            showQueryNotificationDialog = true
+                            scope.launch {
+                                val result =
+                                    com.screen.remote.android.feature.remote.notification.NotificationMonitorManager
+                                        .queryNotifications(context, sessionData, settings.blockSystemNotifications)
+                                queriedNotifications = result
+                                isQueryingNotifications = false
+                            }
                         },
                     )
                 }
