@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -128,6 +129,17 @@ private class MainScreenRouteState {
 
     var managementParameters by mutableStateOf<Map<String, String>>(emptyMap())
         private set
+
+    var remoteDisplayMinimized by mutableStateOf(false)
+        private set
+
+    fun minimizeRemoteDisplay() {
+        remoteDisplayMinimized = true
+    }
+
+    fun restoreRemoteDisplay() {
+        remoteDisplayMinimized = false
+    }
 
     fun openSettings() {
         openDevicePairingOnSettingsEntry = false
@@ -378,27 +390,47 @@ fun MainScreen(
         }
     }
 
-    if (connectedSessionId != null) {
-        RemoteDisplayScreen(
-            sessionId = connectedSessionId!!,
-            mainViewModel = viewModel,
-            onClose = {
-                viewModel.clearConnectStatus()
-                viewModel.disconnectFromDevice()
-            },
-        )
-        return
+    // 切换设备后自动恢复投屏显示，避免 RemoteDisplayScreen 仍处于隐藏状态
+    LaunchedEffect(connectedSessionId) {
+        if (connectedSessionId != null && routeState.remoteDisplayMinimized) {
+            routeState.restoreRemoteDisplay()
+        }
     }
 
     ScreenRemoteMiuixTheme(themeMode = settings.themeMode) {
         Box(modifier = Modifier.fillMaxSize()) {
-            MainScreenContent(
-                routeState = routeState,
-                viewModel = viewModel,
-                groups = groups,
-                selectedGroupPath = selectedGroupPath,
-                nearbyAdbScanController = nearbyAdbScanController,
-            )
+            // 投屏常驻组合，最小化时用 alpha 隐藏，避免恢复后黑屏
+            if (connectedSessionId != null) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .alpha(if (routeState.remoteDisplayMinimized) 0f else 1f),
+                ) {
+                    RemoteDisplayScreen(
+                        sessionId = connectedSessionId!!,
+                        mainViewModel = viewModel,
+                        onClose = {
+                            routeState.restoreRemoteDisplay()
+                            viewModel.clearConnectStatus()
+                            viewModel.disconnectFromDevice()
+                        },
+                        onBackToApp = {
+                            routeState.minimizeRemoteDisplay()
+                        },
+                    )
+                }
+            }
+
+            if (connectedSessionId == null || routeState.remoteDisplayMinimized) {
+                MainScreenContent(
+                    routeState = routeState,
+                    viewModel = viewModel,
+                    groups = groups,
+                    selectedGroupPath = selectedGroupPath,
+                    nearbyAdbScanController = nearbyAdbScanController,
+                )
+            }
 
             if (onboardingState == SessionOnboardingState.HIDDEN) {
                 MainScreenDialogs(
@@ -632,6 +664,9 @@ private fun MainScreenContent(
                     onManageSession = { sessionData ->
                         routeState.requestSessionManagement(sessionData.id)
                         viewModel.connectManagementSession(sessionData.id)
+                    },
+                    onResumeConnectedSession = {
+                        routeState.restoreRemoteDisplay()
                     },
                 )
             }

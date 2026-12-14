@@ -55,6 +55,7 @@ import com.screen.remote.android.core.designsystem.component.IOSAlertDialog as A
 fun SessionsScreen(
     viewModel: MainViewModel,
     onManageSession: (SessionData) -> Unit = {},
+    onResumeConnectedSession: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -269,13 +270,21 @@ fun SessionsScreen(
                         onDragCancel = dragState::cancelDrag,
                         isResettingConnection = sessionData.id in resettingConnectionSessionIds,
                         onClick = {
-                            if (sessionData.isLocalDevice) {
+                            if (isRemoteConnected) {
+                                onResumeConnectedSession()
+                            } else if (sessionData.isLocalDevice) {
                                 handleManageSession(sessionData)
                             } else {
                                 viewModel.connectSession(sessionData.id)
                             }
                         },
-                        onConnect = { handleConnectSession(sessionData) },
+                        onConnect = {
+                            if (isRemoteConnected) {
+                                onResumeConnectedSession()
+                            } else {
+                                handleConnectSession(sessionData)
+                            }
+                        },
                         onManage = { handleManageSession(sessionData) },
                         onEdit = { viewModel.showEditSessionDialog(sessionData.id) },
                         onCopy = { data -> viewModel.copySession(data) },

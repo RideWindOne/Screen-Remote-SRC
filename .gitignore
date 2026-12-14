@@ -7,3 +7,6 @@ app/.cxx/
 *.apk
 *.aab
 .kotlin
+
+# 本地 dadb 覆盖库（不随仓库提交）
+external/

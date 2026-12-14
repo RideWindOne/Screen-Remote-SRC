@@ -20,6 +20,7 @@ fun RemoteDisplayScreen(
     sessionId: String,
     mainViewModel: MainViewModel,
     onClose: () -> Unit,
+    onBackToApp: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -48,6 +49,7 @@ fun RemoteDisplayScreen(
             controlViewModel = controlViewModel,
             connectionViewModel = connectionViewModel,
             settingsViewModel = settingsViewModel,
+            onBackToApp = onBackToApp,
         )
 
     RemoteDisplayScreenEffects(

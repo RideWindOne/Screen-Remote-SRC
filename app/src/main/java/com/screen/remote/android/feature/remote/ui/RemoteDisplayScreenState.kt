@@ -104,6 +104,7 @@ internal fun rememberRemoteDisplayScreenRouteState(
     controlViewModel: ControlViewModel,
     connectionViewModel: ConnectionViewModel,
     settingsViewModel: SettingsViewModel,
+    onBackToApp: () -> Unit = {},
 ): RemoteDisplayScreenRouteState {
     val videoStream by connectionViewModel.getVideoStream().collectAsState()
     val compatibilityFrame by connectionViewModel.getCompatibilityFrame().collectAsState()
@@ -298,6 +299,21 @@ internal fun rememberRemoteDisplayScreenRouteState(
                 disconnect = {
                     connectionViewModel.clearConnectStatus()
                     connectionViewModel.disconnectFromDevice()
+                },
+                reconnect = {
+                    connectionViewModel.reconnectActiveSession()
+                },
+                backToApp = {
+                    onBackToApp()
+                },
+                disableStayAwake = {
+                    val result = connectionViewModel.disableStayAwake()
+                    result.onSuccess {
+                        Toast.makeText(context, "已关闭屏幕常亮", Toast.LENGTH_SHORT).show()
+                    }.onFailure { error ->
+                        Toast.makeText(context, "关闭失败：${error.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    result
                 },
                 showPatternLock = {
                     showPatternLockDialog.value = true

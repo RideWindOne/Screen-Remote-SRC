@@ -19,6 +19,9 @@ import com.screen.remote.android.core.i18n.RemoteTexts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+private const val ADAPTED_RESOLUTION_TINT = 0xFF0A84FF.toInt()
+private const val DEFAULT_MENU_ICON_TINT = 0xFFFFFFFF.toInt()
+
 /**
  * 菜单视图管理器
  * 对外保留统一门面，内部再拆为覆盖层状态、位置控制和交互绑定。
@@ -402,12 +405,6 @@ internal class FloatingMenuMenuInteractionBinder(
             }
         }
 
-        menu.findViewById<ImageButton>(R.id.btn_pattern_lock)?.let { button ->
-            bindSimpleButton(button, onHideMenu) {
-                actions.showPatternLock()
-            }
-        }
-
         menu.findViewById<ImageButton>(R.id.btn_rotate_target)?.let { button ->
             bindSimpleButton(button, onHideMenu) {
                 scope.launch {
@@ -510,8 +507,6 @@ internal class FloatingMenuMenuInteractionBinder(
                 actions.backToApp()
             }
         }
-            }
-        }
 
         menu.findViewById<ImageButton>(R.id.btn_menu)?.let { button ->
             button.setOnClickListener {
@@ -583,10 +578,6 @@ internal class FloatingMenuMenuInteractionBinder(
         }
     }
 
-    private companion object {
-        const val ADAPTED_RESOLUTION_TINT = 0xFF0A84FF.toInt()
-        const val DEFAULT_MENU_ICON_TINT = 0xFFFFFFFF.toInt()
-    }
 }
 
 internal object HapticHelper {

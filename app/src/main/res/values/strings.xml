@@ -16,7 +16,6 @@
     <string name="floating_menu_lock_screen">Lock screen</string>
     <string name="floating_menu_pattern_lock">Pattern lock</string>
     <string name="floating_menu_keyboard">Keyboard</string>
-    <string name="floating_menu_pattern_lock">Pattern lock</string>
     <string name="floating_menu_options">Options</string>
     <string name="floating_menu_disconnect">Disconnect</string>
     <string name="adb_auth_accessibility_service_description">用于在本机配置无线调试时自动确认调试授权对话框（可选）</string>
